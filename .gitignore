@@ -5,46 +5,35 @@ Thumbs.db
 
 # Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
-env/
-venv/
-*.egg
-*.egg-info
+*.py[cod]
+*.egg-info/
+.pytest_cache/
 dist/
 build/
-.ipynb_checkpoints
-.vscode/ # VS Code settings can sometimes be project-specific, but often personal
-.spyderproject # if using Spyder later
-
-# Anaconda/Conda
-.conda/
 .ipynb_checkpoints/
-environment.bak.yaml # If you create backups
 
-# Data
-data/raw/           # Raw data should ideally not be committed
-data/interim/       # Intermediate data often not committed
-results/            # Generated results often not committed, or specific subfolders
-*.csv
-*.json
+# Environments & Editors
+.conda/
+env/
+venv/
+.vscode/
+.spyderproject
+
+# Bulky archives & non-benchmark raw subsets
+*.zip
+*.rar
+data/raw/**/telemonitoring/
+data/interim/
+
+# Transient training artifacts & logs (curated reports/figures live in docs/)
+results/
 *.pkl
+*.joblib
 *.h5
 *.hdf5
 *.parquet
-
-# Deep Learning Frameworks
-*.pth # PyTorch model weights
+*.pth
 *.pt
 *.onnx
-*.tf # TensorFlow saved models
-*.ckpt # Checkpoints
-
-# Logs
+*.ckpt
 *.log
-
-
-
-

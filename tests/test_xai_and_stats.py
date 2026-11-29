@@ -1,0 +1,61 @@
+"""Unit tests for statistical helpers, grouped Shapley additivity, and XAI metrics."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from src.data_preprocessing.datasets import load_oxford
+from src.utils.statistics import holm_bonferroni, paired_difference_summary
+from src.xai_analysis.explainers import extract_positive_shap
+from src.xai_analysis.grouped_shap import (
+    aggregate_shap_by_groups,
+    build_physiological_groups,
+)
+from src.xai_analysis.stability_faithfulness import compute_deletion_faithfulness
+
+
+def test_grouped_shap_preserves_total_attribution_sum() -> None:
+    """Verify Shapley additivity: summing over disjoint groups equals total attribution sum."""
+    ox = load_oxford(REPO_ROOT)
+    X_s = StandardScaler().fit_transform(ox.X.to_numpy(dtype=float))
+    clf = LogisticRegression(max_iter=1000, random_state=42).fit(X_s, ox.y)
+    sv = extract_positive_shap(clf, X_s, X_s[:25], seed=42)
+    groups = build_physiological_groups(ox)
+    grouped_sv, _ = aggregate_shap_by_groups(sv, ox.feature_names, groups)
+    assert np.allclose(np.sum(sv, axis=1), np.sum(grouped_sv, axis=1))
+
+
+def test_deletion_faithfulness_returns_monotonic_step_grid() -> None:
+    """Check deletion faithfulness output schema and step-0 identity."""
+    ox = load_oxford(REPO_ROOT)
+    X_s = StandardScaler().fit_transform(ox.X.to_numpy(dtype=float))
+    clf = LogisticRegression(max_iter=1000, random_state=42).fit(X_s, ox.y)
+    sv = extract_positive_shap(clf, X_s, X_s[:30], seed=42)
+    res = compute_deletion_faithfulness(clf, X_s[:30], sv, max_steps=6, seed=42)
+    assert res["steps"] == [0, 1, 2, 3, 4, 5, 6]
+    assert res["attribution_prob_drop"][0] == 0.0
+    assert res["aopc_excess_over_random"] > 0.0
+
+
+def test_holm_bonferroni_is_monotone_and_bounded() -> None:
+    """Verify Holm adjustment preserves bounds [0, 1] and weak ordering."""
+    raw = [0.001, 0.04, 0.02, 0.25]
+    adj = holm_bonferroni(raw)
+    assert all(0.0 <= p <= 1.0 for p in adj)
+    assert adj[0] == 0.004
+    assert adj[2] == 0.06
+    assert adj[1] == 0.08
+    assert adj[3] == 0.25
+
+    stats_res = paired_difference_summary([0.9, 0.91, 0.89, 0.92, 0.90], [0.7, 0.72, 0.71, 0.69, 0.70])
+    assert stats_res["mean_diff"] > 0.19
+    assert stats_res["p_value"] < 0.001

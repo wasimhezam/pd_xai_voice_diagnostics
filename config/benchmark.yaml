@@ -1,0 +1,20 @@
+project:
+  name: "pd_xai_voice_diagnostics"
+  title: "Leakage-Free & Collinearity-Aware Explainable AI Benchmark for Voice-Based Parkinson's Disease Screening"
+
+seeds: [42, 43, 44, 45, 46, 47, 48, 49, 50, 51]
+cv:
+  n_splits: 5
+  classification_threshold: 0.5
+
+collinearity:
+  spearman_alert_threshold: 0.90
+  cluster_distance_threshold: 0.25 # 1 - |Spearman rho| >= 0.75 similarity within cluster
+
+xai:
+  top_k_values: [5, 10]
+  faithfulness_max_steps: 10
+  faithfulness_n_eval_samples: 60
+  lime_num_samples: 500
+  shap_kernel_nsamples: 100
+  shap_background_size: 40

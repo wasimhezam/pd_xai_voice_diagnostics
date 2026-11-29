@@ -1,0 +1,17 @@
+canonical_name,oxford_column,sakar_column,family,oxford_median,sakar_median,oxford_iqr,sakar_iqr
+Jitter_pct,MDVP:Jitter(%),locPctJitter,Jitter_Perturbation,0.00494,0.001495,0.003905,0.0015500000000000002
+Jitter_abs,MDVP:Jitter(Abs),locAbsJitter,Jitter_Perturbation,3e-05,9.53e-06,3.9999999999999996e-05,1.3065000000000001e-05
+Jitter_RAP,MDVP:RAP,rapJitter,Jitter_Perturbation,0.0025,0.00028,0.002175,0.0005
+Jitter_PPQ,MDVP:PPQ,ppq5Jitter,Jitter_Perturbation,0.00269,0.00065,0.002095,0.0008825000000000001
+Jitter_DDP,Jitter:DDP,ddpJitter,Jitter_Perturbation,0.00749,0.00084,0.0065200000000000015,0.0015025
+Shimmer,MDVP:Shimmer,locShimmer,Shimmer_Perturbation,0.02297,0.05573,0.021380000000000003,0.04945
+Shimmer_dB,MDVP:Shimmer(dB),locDbShimmer,Shimmer_Perturbation,0.221,0.5025,0.20149999999999998,0.47775
+Shimmer_APQ3,Shimmer:APQ3,apq3Shimmer,Shimmer_Perturbation,0.01279,0.02798,0.012019999999999998,0.026822500000000003
+Shimmer_APQ5,Shimmer:APQ5,apq5Shimmer,Shimmer_Perturbation,0.01347,0.033705,0.0128,0.0310875
+Shimmer_APQ11,MDVP:APQ,apq11Shimmer,Shimmer_Perturbation,0.01826,0.047545000000000004,0.01632,0.0404225
+Shimmer_DDA,Shimmer:DDA,ddaShimmer,Shimmer_Perturbation,0.03836,0.08394499999999999,0.03606,0.0804625
+NHR,NHR,meanNoiseToHarmHarmonicity,Harmonicity_Noise,0.01166,0.016272500000000002,0.019715,0.0328925
+HNR,HNR,meanHarmToNoiseHarmonicity,Harmonicity_Noise,22.085,19.3095,5.877499999999998,7.1644999999999985
+RPDE,RPDE,RPDE,Nonlinear_Complexity,0.495954,0.484355,0.16625649999999997,0.19997749999999992
+DFA,DFA,DFA,Nonlinear_Complexity,0.722254,0.7005250000000001,0.08712399999999998,0.10793249999999999
+PPE,PPE,PPE,Nonlinear_F0_Spread,0.194052,0.809655,0.11552899999999999,0.0714825
