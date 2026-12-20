@@ -118,52 +118,49 @@ def plot_xai_stability_comparison(
     sk_xai: dict[str, Any],
     out_path: Path,
 ) -> None:
-    """Compare raw feature vs. correlation-cluster vs. physiological-family SHAP fold stability."""
+    """Compare multi-seed raw vs. cluster vs. physiological-family SHAP fold stability."""
     _set_style()
-    rows = []
-    for ds_label, report in [("Oxford_PD", ox_xai), ("Sakar_PD", sk_xai)]:
-        for model_name, entry in report["models"].items():
-            sg = entry["stability_and_grouping"]
-            rows.append({
-                "Dataset": ds_label,
-                "Model": model_name,
-                "Granularity": "Raw Features",
-                "Spearman_Rho": sg["raw_features"]["mean_spearman_rho"],
-                "TopK_Jaccard": sg["raw_features"]["top5_jaccard_mean"],
-            })
-            rows.append({
-                "Dataset": ds_label,
-                "Model": model_name,
-                "Granularity": "Corr. Clusters",
-                "Spearman_Rho": sg["correlation_clusters"]["mean_spearman_rho"],
-                "TopK_Jaccard": sg["correlation_clusters"]["top3_jaccard_mean"],
-            })
-            rows.append({
-                "Dataset": ds_label,
-                "Model": model_name,
-                "Granularity": "Acoustic Families",
-                "Spearman_Rho": sg["physiological_families"]["mean_spearman_rho"],
-                "TopK_Jaccard": sg["physiological_families"]["top3_jaccard_mean"],
-            })
-    df = pd.DataFrame(rows)
+    fig, axes = plt.subplots(1, 2, figsize=(13.0, 5.2), sharey=True)
+    palette = ["#3b528b", "#21918c", "#5ec962"]
+    grans = [
+        ("Raw Features", "raw_rho_mean", "raw_rho_sd", "raw_features"),
+        ("Corr. Clusters", "cluster_rho_mean", "cluster_rho_sd", "correlation_clusters"),
+        ("Acoustic Families", "family_rho_mean", "family_rho_sd", "physiological_families"),
+    ]
+    for idx, (ax, (ds_label, report)) in enumerate(
+        zip(axes, [("Oxford_PD", ox_xai), ("Sakar_PD", sk_xai)])
+    ):
+        models = list(report["models"].keys())
+        x = np.arange(len(models))
+        width = 0.25
+        for g_i, (g_name, m_key, s_key, fallback_key) in enumerate(grans):
+            vals, errs = [], []
+            for model in models:
+                entry = report["models"][model]
+                if "multi_seed_summary" in entry:
+                    vals.append(float(entry["multi_seed_summary"][m_key]))
+                    errs.append(float(entry["multi_seed_summary"][s_key]))
+                else:
+                    vals.append(float(entry["stability_and_grouping"][fallback_key]["mean_spearman_rho"]))
+                    errs.append(0.0)
+            offset = (g_i - 1) * width
+            ax.bar(
+                x + offset,
+                vals,
+                width=width,
+                yerr=errs,
+                capsize=3,
+                color=palette[g_i],
+                edgecolor="white",
+                label=g_name if idx == 0 else None,
+            )
+        ax.set_xticks(x)
+        ax.set_xticklabels(models, fontsize=9)
+        ax.set_title(f"{ds_label}: Multi-Seed Cross-Fold SHAP Rank Stability", fontweight="bold")
+        ax.set_ylabel("Mean Pairwise Fold Spearman rho (Mean ± SD)")
+        ax.set_ylim(0.0, 1.08)
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.1), sharey=True)
-    for idx, (ax, ds_label) in enumerate(zip(axes, ["Oxford_PD", "Sakar_PD"])):
-        sub = df[df["Dataset"] == ds_label]
-        sns.barplot(
-            data=sub,
-            x="Model",
-            y="Spearman_Rho",
-            hue="Granularity",
-            palette="viridis",
-            ax=ax,
-        )
-        ax.set_title(f"{ds_label}: Cross-Fold SHAP Rank Stability", fontweight="bold")
-        ax.set_ylabel("Mean Pairwise Fold Spearman rho")
-        ax.set_ylim(0.0, 1.05)
-        if idx == 0:
-            handles, labels = ax.get_legend_handles_labels()
-        ax.get_legend().remove()
+    handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(
         handles,
         labels,
@@ -185,7 +182,7 @@ def plot_faithfulness_deletion(
 ) -> None:
     """Plot cumulative positive-class probability drop under Top-k feature deletion."""
     _set_style()
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.9), sharey=True)
     for ax, (ds_label, report) in zip(axes, [("Oxford_PD", ox_xai), ("Sakar_PD", sk_xai)]):
         for model_name, entry in report["models"].items():
             sf = entry["shap_faithfulness"]
@@ -201,7 +198,6 @@ def plot_faithfulness_deletion(
                     linewidth=1.8,
                     label=f"{model_name} (LIME)",
                 )
-        # Plot average random baseline from RandomForest fold
         ref_model = "RandomForest" if "RandomForest" in report["models"] else next(iter(report["models"]))
         rand_curve = report["models"][ref_model]["shap_faithfulness"]["mean_random_curve"]
         ax.plot(
@@ -215,7 +211,7 @@ def plot_faithfulness_deletion(
         ax.set_title(f"{ds_label}: Deletion Faithfulness (Higher Drop = More Faithful)", fontweight="bold")
         ax.set_xlabel("Top-k Attributed Features Masked to Mean (0.0)")
         ax.set_ylabel("Mean Probability Drop (Baseline - Masked)")
-        ax.legend(frameon=False, fontsize=8.5, loc="upper left")
+        ax.legend(frameon=False, fontsize=8.0, loc="upper left")
     fig.tight_layout()
     fig.savefig(out_path)
     plt.close(fig)
@@ -228,22 +224,51 @@ def plot_cross_dataset_shift(
     sk16: DatasetBundle,
     out_path: Path,
 ) -> None:
-    """Visualize cross-dataset transfer performance and PPE/Jitter distributional shift."""
+    """Visualize cross-dataset AUC, Youden threshold transfer recovery, and SMD shift."""
     _set_style()
     df_t = pd.DataFrame(transfer_rows)
-    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
+    fig, axes = plt.subplots(1, 3, figsize=(16.0, 4.9))
 
-    # Left: Subject-level ROC-AUC across directions and scaling policies
-    df_t["Setting"] = df_t["direction"].str.replace("_to_", " → ") + " (" + df_t["scaling_mode"].str.replace("_scaler", "") + ")"
-    sns.barplot(data=df_t, x="model", y="subj_roc_auc", hue="Setting", palette="coolwarm", ax=axes[0])
+    # Panel A: Subject ROC-AUC across key scaling regimes
+    keep_modes = ["train_only_scaler", "robust_train_only_scaler", "per_cohort_transductive_scaler"]
+    sub_a = df_t[df_t["scaling_mode"].isin(keep_modes)].copy()
+    sub_a["Setting"] = (
+        sub_a["direction"].str.replace("_to_", " → ")
+        + " ("
+        + sub_a["scaling_mode"].str.replace("_scaler", "").str.replace("train_only", "StdTrain").str.replace("robust_StdTrain", "RobustTrain").str.replace("per_cohort_transductive", "Transductive")
+        + ")"
+    )
+    sns.barplot(data=sub_a, x="model", y="subj_roc_auc", hue="Setting", palette="coolwarm", ax=axes[0])
     axes[0].axhline(0.50, color="#666666", linestyle="--", linewidth=0.9)
-    axes[0].set_ylim(0.0, 1.15)
-    axes[0].set_title("Cross-Dataset Transfer (16 Shared Features, Subject ROC-AUC)", fontweight="bold")
+    axes[0].set_ylim(0.0, 1.18)
+    axes[0].set_title("A. Cross-Dataset Ranking (Subject ROC-AUC)", fontweight="bold")
     axes[0].set_ylabel("Subject-Level ROC-AUC")
-    axes[0].set_xlabel("Model")
-    axes[0].legend(frameon=False, fontsize=7.5, ncol=2, loc="upper center")
+    axes[0].tick_params(axis="x", rotation=15)
+    axes[0].legend(frameon=False, fontsize=6.8, ncol=1, loc="upper right")
 
-    # Right: Normalized cohort shift on key shared descriptors (PPE vs Jitter_pct vs HNR vs RPDE)
+    # Panel B: Fixed 0.5 threshold vs. In-Fold OOF Youden threshold on strict train_only
+    sub_b = df_t[df_t["scaling_mode"].isin(["train_only_scaler", "robust_train_only_scaler"])].copy()
+    sub_b["Label"] = sub_b["direction"].str.replace("_to_", "→") + " (" + sub_b["scaling_mode"].str.replace("_train_only_scaler", "").str.replace("train_only_scaler", "Std") + ")"
+    melted = sub_b.melt(
+        id_vars=["Label", "model"],
+        value_vars=["subj_balanced_accuracy", "subj_youden_balanced_accuracy"],
+        var_name="Threshold",
+        value_name="BalAcc",
+    )
+    melted["Threshold"] = melted["Threshold"].map({
+        "subj_balanced_accuracy": "Default 0.50 Cutoff",
+        "subj_youden_balanced_accuracy": "In-Fold OOF Youden-J",
+    })
+    sns.barplot(data=melted, x="Label", y="BalAcc", hue="Threshold", palette=["#d95f02", "#1b9e77"], ax=axes[1])
+    axes[1].axhline(0.50, color="#666666", linestyle="--", linewidth=0.9)
+    axes[1].set_ylim(0.35, 0.90)
+    axes[1].set_title("B. Cutoff Shift Recovery (Strict Train-Only)", fontweight="bold")
+    axes[1].set_ylabel("Subject Balanced Accuracy")
+    axes[1].set_xlabel("")
+    axes[1].tick_params(axis="x", rotation=15)
+    axes[1].legend(frameon=False, fontsize=8.0, loc="upper left")
+
+    # Panel C: SMD cohort shift
     focus = ["PPE", "RPDE", "DFA", "HNR", "NHR", "Jitter_pct", "Shimmer"]
     shift_rows = []
     for col in focus:
@@ -251,13 +276,91 @@ def plot_cross_dataset_shift(
         sk_vals = sk16.X[col].to_numpy()
         pooled_sd = np.sqrt(0.5 * (np.var(ox_vals, ddof=1) + np.var(sk_vals, ddof=1)))
         smd = (np.mean(sk_vals) - np.mean(ox_vals)) / max(pooled_sd, 1e-9)
-        shift_rows.append({"Feature": col, "SMD_Sakar_minus_Oxford": float(smd)})
-    df_s = pd.DataFrame(shift_rows).sort_values("SMD_Sakar_minus_Oxford")
-    colors = ["#c0392b" if abs(v) > 1.0 else "#2980b9" for v in df_s["SMD_Sakar_minus_Oxford"]]
-    axes[1].barh(df_s["Feature"], df_s["SMD_Sakar_minus_Oxford"], color=colors)
-    axes[1].axvline(0.0, color="#333333", linewidth=0.9)
-    axes[1].set_title("Inter-Cohort Distribution Shift (Standardized Mean Diff.)", fontweight="bold")
-    axes[1].set_xlabel("SMD (Sakar minus Oxford)")
+        shift_rows.append({"Feature": col, "SMD": float(smd)})
+    df_s = pd.DataFrame(shift_rows).sort_values("SMD")
+    colors = ["#c0392b" if abs(v) > 1.0 else "#2980b9" for v in df_s["SMD"]]
+    axes[2].barh(df_s["Feature"], df_s["SMD"], color=colors)
+    axes[2].axvline(0.0, color="#333333", linewidth=0.9)
+    axes[2].set_title("C. Inter-Cohort Shift (SMD: Sakar − Oxford)", fontweight="bold")
+    axes[2].set_xlabel("Standardized Mean Difference")
+
+    fig.tight_layout()
+    fig.savefig(out_path)
+    plt.close(fig)
+
+
+def plot_faithfulness_sanity_and_gender(
+    ox_xai: dict[str, Any],
+    sk_xai: dict[str, Any],
+    gender_df: pd.DataFrame,
+    out_path: Path,
+) -> None:
+    """Plot Insertion vs. Deletion/Group AOPC, Adebayo Sanity Drop, and Sakar Gender Ablation."""
+    _set_style()
+    fig, axes = plt.subplots(1, 3, figsize=(16.0, 4.9))
+
+    # Panel A: Deletion vs Insertion vs Group AOPC on Oxford & Sakar
+    rows_a = []
+    for ds_label, report in [("Oxford", ox_xai), ("Sakar", sk_xai)]:
+        for model_name, entry in report["models"].items():
+            ms = entry.get("multi_seed_summary", {})
+            rows_a.append({
+                "Cohort": ds_label,
+                "Model": f"{ds_label}:{model_name}",
+                "Deletion (0.0)": ms.get("shap_del_aopc_mean", entry["shap_faithfulness"]["mean_aopc_excess"]),
+                "Insertion": ms.get("shap_ins_aopc_mean", entry["shap_faithfulness"]["mean_insertion_aopc_excess"]),
+                "Grouped Family Del": ms.get("group_del_aopc_mean", entry["shap_faithfulness"]["mean_group_deletion_aopc_excess"]),
+            })
+    df_a = pd.DataFrame(rows_a)
+    df_a_agg = df_a.groupby("Cohort")[["Deletion (0.0)", "Insertion", "Grouped Family Del"]].mean().reset_index()
+    df_a_melt = df_a_agg.melt(id_vars="Cohort", var_name="Metric", value_name="AOPC_Excess")
+    sns.barplot(data=df_a_melt, x="Cohort", y="AOPC_Excess", hue="Metric", palette=["#2b6cb0", "#38a169", "#805ad5"], ax=axes[0])
+    axes[0].axhline(0.0, color="#333333", linewidth=0.8)
+    axes[0].set_ylim(0.0, 0.215)
+    axes[0].set_title("A. Multi-Metric Causal Faithfulness (5-Model Mean)", fontweight="bold")
+    axes[0].set_ylabel("Excess AOPC Over Random Baseline")
+    axes[0].legend(frameon=False, fontsize=7.8, loc="upper right")
+
+    # Panel B: Adebayo Label-Randomization Sanity Control
+    rows_b = []
+    for ds_label, report in [("Oxford", ox_xai), ("Sakar", sk_xai)]:
+        for model_name, entry in report["models"].items():
+            san = entry.get("randomization_sanity")
+            if san:
+                rows_b.append({"Label": f"{ds_label}\n{model_name}", "Regime": "Trained SHAP", "AOPC": san["trained_aopc_excess"]})
+                rows_b.append({"Label": f"{ds_label}\n{model_name}", "Regime": "Randomized-Label SHAP", "AOPC": san["randomized_shap_on_trained_aopc_excess"]})
+    df_b = pd.DataFrame(rows_b)
+    # Focus on 3 representative core models across both cohorts for readability
+    keep_b = ["Oxford\nLogReg", "Oxford\nRandomForest", "Oxford\nHistGB", "Sakar\nLogReg", "Sakar\nRandomForest", "Sakar\nHistGB"]
+    df_b = df_b[df_b["Label"].isin(keep_b)]
+    sns.barplot(data=df_b, x="Label", y="AOPC", hue="Regime", palette=["#0f3460", "#c0392b"], ax=axes[1])
+    axes[1].axhline(0.0, color="#333333", linewidth=0.8)
+    axes[1].set_ylim(-0.10, 0.56)
+    axes[1].set_title("B. Weight/Label-Randomization Sanity Check", fontweight="bold")
+    axes[1].set_ylabel("Deletion AOPC Excess")
+    axes[1].set_xlabel("")
+    axes[1].tick_params(axis="x", labelsize=7.8)
+    axes[1].legend(frameon=False, fontsize=8.0, loc="upper right")
+
+    # Panel C: Sakar Gender Confounding Ablation (Subject-Wise 10-Seed BalAcc & ROC-AUC)
+    g_melt = gender_df.melt(
+        id_vars=["model", "feature_set"],
+        value_vars=["subj_balanced_accuracy_mean", "subj_roc_auc_mean"],
+        var_name="Metric",
+        value_name="Score",
+    )
+    g_melt["Setting"] = g_melt["feature_set"] + " (" + g_melt["Metric"].map({
+        "subj_balanced_accuracy_mean": "BalAcc",
+        "subj_roc_auc_mean": "ROC-AUC",
+    }) + ")"
+    sns.barplot(data=g_melt, x="model", y="Score", hue="Setting", palette="Paired", ax=axes[2])
+    axes[2].set_ylim(0.60, 1.03)
+    axes[2].set_title("C. Sakar Confounder Ablation (With vs. Without Gender)", fontweight="bold")
+    axes[2].set_ylabel("Subject-Level Score (10 Seeds)")
+    axes[2].set_xlabel("Model")
+    axes[2].tick_params(axis="x", rotation=15)
+    axes[2].legend(frameon=False, fontsize=6.8, loc="upper right")
+
     fig.tight_layout()
     fig.savefig(out_path)
     plt.close(fig)

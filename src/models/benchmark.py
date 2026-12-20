@@ -22,7 +22,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import QuantileTransformer, RobustScaler, StandardScaler
 from sklearn.utils.class_weight import compute_sample_weight
 
 from src.data_preprocessing.datasets import DatasetBundle
@@ -46,6 +46,38 @@ def build_all_models(seed: int, rf_n_jobs: int = -1) -> dict[str, object]:
     return models
 
 
+def compute_ece(y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 10) -> float:
+    """Compute uniform-width Expected Calibration Error (ECE)."""
+    y_t = np.asarray(y_true, dtype=float)
+    y_p = np.clip(np.asarray(y_prob, dtype=float), 0.0, 1.0)
+    bins = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    n = len(y_t)
+    if n == 0:
+        return 0.0
+    for b_idx in range(n_bins):
+        lo, hi = bins[b_idx], bins[b_idx + 1]
+        mask = (y_p >= lo) & (y_p <= hi if b_idx == n_bins - 1 else y_p < hi)
+        if np.any(mask):
+            acc = float(np.mean(y_t[mask]))
+            conf = float(np.mean(y_p[mask]))
+            ece += (float(np.sum(mask)) / n) * abs(acc - conf)
+    return float(ece)
+
+
+def select_youden_threshold(y_true: np.ndarray, y_prob: np.ndarray) -> float:
+    """Select the binary cutoff maximizing balanced accuracy (Youden's J) on OOF scores."""
+    grid = np.linspace(0.05, 0.95, 181)
+    best_t = 0.5
+    best_score = -1.0
+    for thr in grid:
+        score = float(balanced_accuracy_score(y_true, (y_prob >= thr).astype(int)))
+        if score > best_score:
+            best_score = score
+            best_t = float(thr)
+    return best_t
+
+
 def compute_metrics(
     y_true: np.ndarray, y_prob: np.ndarray, threshold: float = 0.5
 ) -> dict[str, float]:
@@ -61,6 +93,7 @@ def compute_metrics(
         "f1": float(f1_score(y_true, y_pred, zero_division=0)),
         "mcc": float(matthews_corrcoef(y_true, y_pred)),
         "brier": float(brier_score_loss(y_true, y_prob)),
+        "ece": compute_ece(y_true, y_prob, n_bins=10),
     }
 
 
@@ -81,6 +114,7 @@ def fit_predict_oof(
     splitter: object,
     resampling: str,
     seed: int,
+    scaler: object | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Generate out-of-fold probabilities for one CV regime without train/test leakage."""
     oof_prob = np.zeros(len(y), dtype=float)
@@ -91,19 +125,20 @@ def fit_predict_oof(
     )
     for fold_idx, (train_idx, test_idx) in enumerate(split_iter):
         clf = clone(estimator)
+        sc = clone(scaler) if scaler is not None else StandardScaler()
         if resampling == "infold_smote":
             pipe = ImbPipeline([
-                ("scaler", StandardScaler()),
+                ("scaler", sc),
                 ("smote", SMOTE(random_state=seed + fold_idx)),
                 ("clf", clf),
             ])
             pipe.fit(X[train_idx], y[train_idx])
         elif resampling == "sample_weight":
-            pipe = Pipeline([("scaler", StandardScaler()), ("clf", clf)])
+            pipe = Pipeline([("scaler", sc), ("clf", clf)])
             weights = compute_sample_weight("balanced", y[train_idx])
             pipe.fit(X[train_idx], y[train_idx], clf__sample_weight=weights)
         else:
-            pipe = Pipeline([("scaler", StandardScaler()), ("clf", clf)])
+            pipe = Pipeline([("scaler", sc), ("clf", clf)])
             pipe.fit(X[train_idx], y[train_idx])
         oof_prob[test_idx] = pipe.predict_proba(X[test_idx])[:, 1]
     return y, oof_prob
@@ -161,11 +196,12 @@ def _run_seed_bundle(
     n_splits: int,
     threshold: float,
     rf_n_jobs: int,
+    regimes: tuple[str, ...] = REGIMES,
 ) -> list[dict[str, Any]]:
     """Run all models and validation regimes for one random seed."""
     seed_records: list[dict[str, Any]] = []
     for model_name, estimator in build_all_models(seed, rf_n_jobs=rf_n_jobs).items():
-        for regime in REGIMES:
+        for regime in regimes:
             res = evaluate_single_repeat(
                 bundle, estimator, regime, n_splits, seed, threshold
             )
@@ -188,13 +224,14 @@ def run_within_dataset_benchmark(
     seeds: list[int],
     n_splits: int = 5,
     threshold: float = 0.5,
-    n_jobs: int = 4,
+    n_jobs: int = 8,
+    regimes: tuple[str, ...] = REGIMES,
 ) -> dict[str, Any]:
     """Benchmark all models and regimes across repeated CV seeds on one dataset."""
     rf_n_jobs = 1 if n_jobs > 1 else -1
     if n_jobs > 1 and len(seeds) > 1:
-        batches = Parallel(n_jobs=min(n_jobs, len(seeds)))(
-            delayed(_run_seed_bundle)(bundle, seed, n_splits, threshold, rf_n_jobs)
+        batches = Parallel(n_jobs=min(n_jobs, len(seeds)), verbose=5)(
+            delayed(_run_seed_bundle)(bundle, seed, n_splits, threshold, rf_n_jobs, regimes)
             for seed in seeds
         )
         records = [row for batch in batches for row in batch]
@@ -202,18 +239,18 @@ def run_within_dataset_benchmark(
         records = [
             row
             for seed in seeds
-            for row in _run_seed_bundle(bundle, seed, n_splits, threshold, rf_n_jobs)
+            for row in _run_seed_bundle(bundle, seed, n_splits, threshold, rf_n_jobs, regimes)
         ]
 
     df = pd.DataFrame(records)
     summary_rows: list[dict[str, Any]] = []
     metric_keys = [
         "accuracy", "balanced_accuracy", "sensitivity",
-        "specificity", "roc_auc", "pr_auc", "f1", "mcc", "brier",
+        "specificity", "roc_auc", "pr_auc", "f1", "mcc", "brier", "ece",
     ]
     model_names = list(build_all_models(seeds[0]).keys())
     for model_name in model_names:
-        for regime in REGIMES:
+        for regime in regimes:
             sub = df[(df["model"] == model_name) & (df["regime"] == regime)]
             entry: dict[str, Any] = {"model": model_name, "regime": regime}
             for m in metric_keys:
@@ -227,13 +264,16 @@ def run_within_dataset_benchmark(
             summary_rows.append(entry)
 
     comparisons = [
-        ("naive_row_minus_subject_wise", "naive_row", "subject_wise"),
-        ("presplit_smote_minus_infold_smote", "naive_presplit_smote", "subject_wise_smote"),
-        ("subject_wise_weighted_minus_unweighted", "subject_wise_weighted", "subject_wise"),
+        c for c in [
+            ("naive_row_minus_subject_wise", "naive_row", "subject_wise"),
+            ("presplit_smote_minus_infold_smote", "naive_presplit_smote", "subject_wise_smote"),
+            ("subject_wise_weighted_minus_unweighted", "subject_wise_weighted", "subject_wise"),
+        ]
+        if c[1] in regimes and c[2] in regimes
     ]
     paired_rows: list[dict[str, Any]] = []
-    for model_name in model_names:
-        for label, reg_a, reg_b in comparisons:
+    for label, reg_a, reg_b in comparisons:
+        for model_name in model_names:
             sub_a = df[(df["model"] == model_name) & (df["regime"] == reg_a)].sort_values("seed")
             sub_b = df[(df["model"] == model_name) & (df["regime"] == reg_b)].sort_values("seed")
             bal_stats = paired_difference_summary(sub_a["balanced_accuracy"], sub_b["balanced_accuracy"])
@@ -253,6 +293,41 @@ def run_within_dataset_benchmark(
         for i, p_ba, p_auc in zip(idxs, ba_adj, auc_adj):
             paired_rows[i]["balanced_accuracy"]["p_holm"] = p_ba
             paired_rows[i]["roc_auc"]["p_holm"] = p_auc
+    for label, _, _ in comparisons:
+        idxs = [i for i, r in enumerate(paired_rows) if r["comparison"] == label]
+        ba_adj = holm_bonferroni([paired_rows[i]["balanced_accuracy"]["p_value"] for i in idxs])
+        auc_adj = holm_bonferroni([paired_rows[i]["roc_auc"]["p_value"] for i in idxs])
+        for i, p_ba, p_auc in zip(idxs, ba_adj, auc_adj):
+            paired_rows[i]["balanced_accuracy"]["p_holm"] = p_ba
+            paired_rows[i]["roc_auc"]["p_holm"] = p_auc
+
+    # Subject-aggregated paired tests across subject-disjoint regimes
+    subj_comparisons = [
+        c for c in [
+            ("subj_weighted_minus_unweighted", "subject_wise_weighted", "subject_wise"),
+            ("subj_infold_smote_minus_unweighted", "subject_wise_smote", "subject_wise"),
+        ] if c[1] in regimes and c[2] in regimes
+    ]
+    subj_paired_rows: list[dict[str, Any]] = []
+    for model_name in model_names:
+        for label, reg_a, reg_b in subj_comparisons:
+            sub_a = df[(df["model"] == model_name) & (df["regime"] == reg_a)].sort_values("seed")
+            sub_b = df[(df["model"] == model_name) & (df["regime"] == reg_b)].sort_values("seed")
+            ba_s = paired_difference_summary(sub_a["subj_balanced_accuracy"], sub_b["subj_balanced_accuracy"])
+            auc_s = paired_difference_summary(sub_a["subj_roc_auc"], sub_b["subj_roc_auc"])
+            subj_paired_rows.append({
+                "model": model_name,
+                "comparison": label,
+                "subj_balanced_accuracy": ba_s,
+                "subj_roc_auc": auc_s,
+            })
+    for label, _, _ in subj_comparisons:
+        idxs = [i for i, r in enumerate(subj_paired_rows) if r["comparison"] == label]
+        ba_adj = holm_bonferroni([subj_paired_rows[i]["subj_balanced_accuracy"]["p_value"] for i in idxs])
+        auc_adj = holm_bonferroni([subj_paired_rows[i]["subj_roc_auc"]["p_value"] for i in idxs])
+        for i, p_ba, p_auc in zip(idxs, ba_adj, auc_adj):
+            subj_paired_rows[i]["subj_balanced_accuracy"]["p_holm"] = p_ba
+            subj_paired_rows[i]["subj_roc_auc"]["p_holm"] = p_auc
 
     return {
         "dataset": bundle.name,
@@ -261,7 +336,20 @@ def run_within_dataset_benchmark(
         "raw_repeats": records,
         "summary": summary_rows,
         "paired_tests": paired_rows,
+        "paired_tests_subject": subj_paired_rows,
     }
+
+
+def _make_transfer_scaler(mode: str, n_train: int) -> object:
+    if mode == "robust_train_only_scaler":
+        return RobustScaler()
+    if mode == "quantile_transductive_scaler":
+        return QuantileTransformer(
+            n_quantiles=min(100, n_train),
+            output_distribution="normal",
+            random_state=42,
+        )
+    return StandardScaler()
 
 
 def run_cross_dataset_transfer(
@@ -270,21 +358,40 @@ def run_cross_dataset_transfer(
     seed: int = 42,
     threshold: float = 0.5,
 ) -> list[dict[str, Any]]:
-    """Evaluate Oxford <-> Sakar transfer under strict train-only vs. per-cohort scaling."""
+    """Evaluate Oxford <-> Sakar transfer across scaling policies and OOF Youden thresholds."""
     results: list[dict[str, Any]] = []
     directions = [(ox16, sk16, "Oxford_to_Sakar"), (sk16, ox16, "Sakar_to_Oxford")]
+    scaling_modes = (
+        "train_only_scaler",
+        "robust_train_only_scaler",
+        "per_cohort_transductive_scaler",
+        "quantile_transductive_scaler",
+    )
     for train_ds, test_ds, direction in directions:
         X_tr = train_ds.X.to_numpy(dtype=float)
         X_te = test_ds.X.to_numpy(dtype=float)
-        for scaling_mode in ("train_only_scaler", "per_cohort_transductive_scaler"):
-            scaler_tr = StandardScaler().fit(X_tr)
+        for scaling_mode in scaling_modes:
+            scaler_tr = _make_transfer_scaler(scaling_mode, len(X_tr)).fit(X_tr)
             X_tr_s = scaler_tr.transform(X_tr)
-            if scaling_mode == "train_only_scaler":
+            if scaling_mode in ("train_only_scaler", "robust_train_only_scaler"):
                 X_te_s = scaler_tr.transform(X_te)
             else:
-                X_te_s = StandardScaler().fit_transform(X_te)
+                scaler_te = _make_transfer_scaler(scaling_mode, len(X_te)).fit(X_te)
+                X_te_s = scaler_te.transform(X_te)
 
             for model_name, estimator in build_all_models(seed).items():
+                # Calibrate cutoff exclusively via training-cohort StratifiedGroupKFold OOF
+                oof_splitter = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
+                oof_scaler = _make_transfer_scaler(scaling_mode, len(X_tr))
+                _, tr_oof_prob = fit_predict_oof(
+                    X_tr, train_ds.y, train_ds.groups, estimator, oof_splitter, "none", seed,
+                    scaler=oof_scaler,
+                )
+                tr_subj_y, tr_subj_p = aggregate_subject_probabilities(
+                    train_ds.y, tr_oof_prob, train_ds.groups
+                )
+                youden_thr = select_youden_threshold(tr_subj_y, tr_subj_p)
+
                 clf = clone(estimator)
                 clf.fit(X_tr_s, train_ds.y)
                 prob = clf.predict_proba(X_te_s)[:, 1]
@@ -293,11 +400,17 @@ def run_cross_dataset_transfer(
                     test_ds.y, prob, test_ds.groups
                 )
                 subj_m = compute_metrics(subj_y, subj_p, threshold)
+                subj_youden = compute_metrics(subj_y, subj_p, youden_thr)
                 results.append({
                     "direction": direction,
                     "scaling_mode": scaling_mode,
                     "model": model_name,
+                    "youden_threshold": float(youden_thr),
                     **{f"rec_{k}": v for k, v in rec_m.items()},
                     **{f"subj_{k}": v for k, v in subj_m.items()},
+                    "subj_youden_balanced_accuracy": subj_youden["balanced_accuracy"],
+                    "subj_youden_sensitivity": subj_youden["sensitivity"],
+                    "subj_youden_specificity": subj_youden["specificity"],
+                    "subj_youden_mcc": subj_youden["mcc"],
                 })
     return results

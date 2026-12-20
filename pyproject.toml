@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pd-xai-voice-diagnostics"
+version = "1.1.0"
+description = "Leakage-free & collinearity-aware Explainable AI (XAI) benchmark for Parkinson's voice diagnostics"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [
+  { name = "Wasim Hezam", email = "wasimhezam@gmail.com" },
+]
+dependencies = [
+  "numpy>=2.0",
+  "pandas>=2.2",
+  "scipy>=1.13",
+  "scikit-learn>=1.5",
+  "imbalanced-learn>=0.12",
+  "shap>=0.46",
+  "lime>=0.2",
+  "matplotlib>=3.8",
+  "seaborn>=0.13",
+  "joblib>=1.4",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "jupyter"]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -96,3 +96,14 @@ def test_collinear_clustering_covers_all_oxford_features() -> None:
     flattened = [f for members in clusters.values() for f in members]
     assert sorted(flattened) == sorted(ox.feature_names)
     assert len(clusters) < len(ox.feature_names)
+
+
+def test_sakar_acoustics_only_drops_gender() -> None:
+    """Confirm Sakar acoustics-only ablation drops gender without modifying group IDs."""
+    sk_full = load_sakar(REPO_ROOT, drop_gender=False)
+    sk_ac = load_sakar(REPO_ROOT, drop_gender=True)
+    assert "gender" in sk_full.feature_names
+    assert "gender" not in sk_ac.feature_names
+    assert sk_ac.X.shape == (756, 752)
+    assert np.array_equal(sk_full.groups, sk_ac.groups)
+    assert np.array_equal(sk_full.y, sk_ac.y)

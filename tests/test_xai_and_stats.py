@@ -14,13 +14,19 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from src.data_preprocessing.datasets import load_oxford
+from src.models.benchmark import compute_ece, compute_metrics, select_youden_threshold
 from src.utils.statistics import holm_bonferroni, paired_difference_summary
 from src.xai_analysis.explainers import extract_positive_shap
 from src.xai_analysis.grouped_shap import (
     aggregate_shap_by_groups,
     build_physiological_groups,
 )
-from src.xai_analysis.stability_faithfulness import compute_deletion_faithfulness
+from src.xai_analysis.stability_faithfulness import (
+    compute_deletion_faithfulness,
+    compute_grouped_deletion_faithfulness,
+    compute_insertion_faithfulness,
+    compute_randomization_sanity_check,
+)
 
 
 def test_grouped_shap_preserves_total_attribution_sum() -> None:
@@ -59,3 +65,47 @@ def test_holm_bonferroni_is_monotone_and_bounded() -> None:
     stats_res = paired_difference_summary([0.9, 0.91, 0.89, 0.92, 0.90], [0.7, 0.72, 0.71, 0.69, 0.70])
     assert stats_res["mean_diff"] > 0.19
     assert stats_res["p_value"] < 0.001
+
+
+def test_ece_and_youden_threshold_bounds() -> None:
+    """Validate ECE calibration bounds and OOF Youden threshold selection."""
+    y_true = np.array([0, 0, 0, 0, 1, 1, 1, 1])
+    y_prob = np.array([0.05, 0.15, 0.25, 0.35, 0.65, 0.75, 0.85, 0.95])
+    metrics = compute_metrics(y_true, y_prob, threshold=0.5)
+    assert 0.0 <= metrics["ece"] <= 1.0
+    assert abs(compute_ece(np.array([0, 1]), np.array([0.0, 1.0])) - 0.0) < 1e-12
+    thr = select_youden_threshold(y_true, y_prob)
+    assert 0.35 <= thr <= 0.65
+
+
+def test_insertion_grouped_faithfulness_and_randomization_sanity() -> None:
+    """Verify positive insertion/group AOPC and Adebayo randomization collapse."""
+    ox = load_oxford(REPO_ROOT)
+    X_s = StandardScaler().fit_transform(ox.X.to_numpy(dtype=float))
+    clf = LogisticRegression(max_iter=1000, random_state=42).fit(X_s, ox.y)
+    sv = extract_positive_shap(clf, X_s, X_s[:30], seed=42)
+
+    ins = compute_insertion_faithfulness(clf, X_s[:30], sv, max_steps=6, seed=42)
+    assert ins["steps"] == [0, 1, 2, 3, 4, 5, 6]
+    assert ins["attribution_prob_gain"][0] == 0.0
+    assert ins["aopc_insertion_excess"] > 0.0
+
+    groups = build_physiological_groups(ox)
+    grp = compute_grouped_deletion_faithfulness(
+        clf, X_s[:30], sv, ox.feature_names, groups, seed=42
+    )
+    assert grp["n_groups"] == len(groups)
+    assert grp["group_aopc_excess"] > 0.0
+
+    sanity = compute_randomization_sanity_check(
+        LogisticRegression(max_iter=1000, random_state=42),
+        X_s,
+        ox.y,
+        X_s[:30],
+        clf,
+        sv,
+        max_steps=6,
+        seed=42,
+    )
+    assert sanity["trained_aopc_excess"] > sanity["randomized_shap_on_trained_aopc_excess"] + 0.05
+    assert abs(sanity["importance_spearman_trained_vs_random"]) < 0.70

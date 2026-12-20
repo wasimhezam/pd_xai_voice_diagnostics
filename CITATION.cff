@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "Leakage-Free & Collinearity-Aware XAI Benchmark for Voice-Based Parkinson's Diagnostics"
+message: "If you use this benchmark or codebase in your research, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Hezam
+    given-names: Wasim
+    affiliation: "Department of Computer Science, Taiz University"
+    email: wasimhezam@gmail.com
+repository-code: "https://github.com/wasimhezam/pd_xai_voice_diagnostics"
+url: "https://github.com/wasimhezam/pd_xai_voice_diagnostics"
+license: MIT
+version: "1.1.0"
+date-released: "2026-12-17"
+keywords:
+  - parkinsons-disease
+  - explainable-ai
+  - shap
+  - lime
+  - data-leakage
+  - multicollinearity
+  - cross-dataset-generalization

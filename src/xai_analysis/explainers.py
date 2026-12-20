@@ -41,7 +41,8 @@ def extract_positive_shap(
         background,
         seed=seed,
     )
-    explanation = explainer(X_eval_scaled)
+    max_evals = max(500, 2 * X_eval_scaled.shape[1] + 1)
+    explanation = explainer(X_eval_scaled, max_evals=max_evals)
     return np.asarray(explanation.values, dtype=float)
 
 

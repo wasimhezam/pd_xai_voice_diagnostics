@@ -114,15 +114,17 @@ def load_oxford(repo_root: Path) -> DatasetBundle:
     )
 
 
-def load_sakar(repo_root: Path) -> DatasetBundle:
-    """Load Sakar PD Classification dataset with integer participant IDs."""
+def load_sakar(repo_root: Path, drop_gender: bool = False) -> DatasetBundle:
+    """Load Sakar PD Classification dataset, optionally excluding gender covariate."""
     path = sakar_path(repo_root)
     df = pd.read_csv(path, header=1)
     groups = df["id"].to_numpy()
     y = df["class"].to_numpy(dtype=int)
-    X = df.drop(columns=["id", "class"]).astype(float)
+    drop_cols = ["id", "class"] + (["gender"] if drop_gender else [])
+    X = df.drop(columns=drop_cols).astype(float)
+    name = "Sakar_PD_AcousticsOnly" if drop_gender else "Sakar_PD"
     return DatasetBundle(
-        name="Sakar_PD",
+        name=name,
         X=X,
         y=y,
         groups=groups,

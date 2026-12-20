@@ -1,0 +1,42 @@
+[
+  {
+    "doi": "10.1109/TBME.2008.2005954",
+    "title": "Suitability of Dysphonia Measurements for Telemonitoring of Parkinson's Disease"
+  },
+  {
+    "doi": "10.1016/j.asoc.2018.10.022",
+    "title": "A comparative analysis of speech signal processing algorithms for Parkinson's disease classification and the use of the tunable Q-factor wavelet transform"
+  },
+  {
+    "doi": "10.1613/jair.953",
+    "title": "SMOTE: Synthetic Minority Over-sampling Technique"
+  },
+  {
+    "doi": "10.1145/2939672.2939778",
+    "title": "\"Why Should I Trust You?\": Explaining the Predictions of Any Classifier"
+  },
+  {
+    "doi": "10.48550/arXiv.1705.07874",
+    "title": "A Unified Approach to Interpreting Model Predictions"
+  },
+  {
+    "doi": "10.48550/arXiv.1810.03292",
+    "title": "Sanity Checks for Saliency Maps"
+  },
+  {
+    "doi": "10.1002/widm.70131",
+    "title": "Explainable Artificial Intelligence for Clinical Trust in Parkinson's Disease: A Scoping Review on Non-Invasive Digital Biomarkers"
+  },
+  {
+    "doi": "10.1016/j.ibmed.2026.100499",
+    "title": "Evaluation design, class imbalance, and cross-dataset generalisation in voice-based Parkinson's disease detection: A reproducibility report"
+  },
+  {
+    "doi": "10.1002/eng2.71113",
+    "title": "A Leakage-Aware Comparative Evaluation of Machine Learning Models for Voice-Based Parkinson's Disease Screening, With External Validation on an Independent Cohort"
+  },
+  {
+    "doi": "10.1177/20552076261467837",
+    "title": "Generalization over accuracy: A cross-dataset, explainable, and federated learning framework for Parkinson's disease detection"
+  }
+]
