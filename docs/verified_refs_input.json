@@ -1,42 +1,36 @@
 [
-  {
-    "doi": "10.1109/TBME.2008.2005954",
-    "title": "Suitability of Dysphonia Measurements for Telemonitoring of Parkinson's Disease"
-  },
-  {
-    "doi": "10.1016/j.asoc.2018.10.022",
-    "title": "A comparative analysis of speech signal processing algorithms for Parkinson's disease classification and the use of the tunable Q-factor wavelet transform"
-  },
-  {
-    "doi": "10.1613/jair.953",
-    "title": "SMOTE: Synthetic Minority Over-sampling Technique"
-  },
-  {
-    "doi": "10.1145/2939672.2939778",
-    "title": "\"Why Should I Trust You?\": Explaining the Predictions of Any Classifier"
-  },
-  {
-    "doi": "10.48550/arXiv.1705.07874",
-    "title": "A Unified Approach to Interpreting Model Predictions"
-  },
-  {
-    "doi": "10.48550/arXiv.1810.03292",
-    "title": "Sanity Checks for Saliency Maps"
-  },
-  {
-    "doi": "10.1002/widm.70131",
-    "title": "Explainable Artificial Intelligence for Clinical Trust in Parkinson's Disease: A Scoping Review on Non-Invasive Digital Biomarkers"
-  },
-  {
-    "doi": "10.1016/j.ibmed.2026.100499",
-    "title": "Evaluation design, class imbalance, and cross-dataset generalisation in voice-based Parkinson's disease detection: A reproducibility report"
-  },
-  {
-    "doi": "10.1002/eng2.71113",
-    "title": "A Leakage-Aware Comparative Evaluation of Machine Learning Models for Voice-Based Parkinson's Disease Screening, With External Validation on an Independent Cohort"
-  },
-  {
-    "doi": "10.1177/20552076261467837",
-    "title": "Generalization over accuracy: A cross-dataset, explainable, and federated learning framework for Parkinson's disease detection"
-  }
+  {"doi": "10.1109/TBME.2008.2005954", "title": "Suitability of Dysphonia Measurements for Telemonitoring of Parkinson's Disease"},
+  {"doi": "10.1016/j.asoc.2018.10.022", "title": "A comparative analysis of speech signal processing algorithms for Parkinson's disease classification and the use of the tunable Q-factor wavelet transform"},
+  {"doi": "10.48550/arXiv.1705.07874", "title": "A Unified Approach to Interpreting Model Predictions"},
+  {"doi": "10.1145/2939672.2939778", "title": "\"Why Should I Trust You?\": Explaining the Predictions of Any Classifier"},
+  {"doi": "10.1038/s41598-025-96575-6", "title": "Explainable artificial intelligence to diagnose early Parkinson's disease via voice analysis"},
+  {"doi": "10.1016/j.imu.2026.101801", "title": "Advancing early Parkinson's detection: A hybrid ensemble model with SHAP and LIME interpretability"},
+  {"doi": "10.1002/widm.70131", "title": "Explainable Artificial Intelligence for Clinical Trust in Parkinson's Disease: A Scoping Review on Non-Invasive Digital Biomarkers"},
+  {"doi": "10.1016/j.patter.2023.100804", "title": "Leakage and the reproducibility crisis in machine-learning-based science"},
+  {"doi": "10.1038/s41746-019-0178-x", "title": "Detecting the impact of subject characteristics on machine learning-based diagnostic applications"},
+  {"doi": "10.1016/j.ibmed.2026.100499", "title": "Evaluation design, class imbalance, and cross-dataset generalisation in voice-based Parkinson's disease detection: A reproducibility report"},
+  {"doi": "10.1002/eng2.71113", "title": "A Leakage-Aware Comparative Evaluation of Machine Learning Models for Voice-Based Parkinson's Disease Screening, With External Validation on an Independent Cohort"},
+  {"doi": "10.1177/20552076261467837", "title": "Generalization over accuracy: A cross-dataset, explainable, and federated learning framework for Parkinson's disease detection"},
+  {"doi": "10.3390/bioengineering12080845", "title": "The Effect of Data Leakage and Feature Selection on Machine Learning Performance for Early Parkinson's Disease Detection"},
+  {"doi": "10.1016/j.bspc.2026.111014", "title": "Interpretable voice-based parkinson's detection: sex-specific acoustic biomarkers with subject-level nested cross-validation"},
+  {"doi": "10.1177/11795735261448278", "title": "Machine Learning-Based Detection of Parkinson's Disease From Arabic Speech: A Cross-Linguistic Validation Study"},
+  {"doi": "10.1111/j.1600-0587.2012.07348.x", "title": "Collinearity: a review of methods to deal with it and a simulation study evaluating their performance"},
+  {"doi": "10.1007/s11135-006-9018-6", "title": "A Caution Regarding Rules of Thumb for Variance Inflation Factors"},
+  {"doi": "10.1016/j.artint.2021.103502", "title": "Explaining individual predictions when features are dependent: More accurate approximations to Shapley values"},
+  {"doi": "10.48550/arXiv.1810.03292", "title": "Sanity Checks for Saliency Maps"},
+  {"doi": "10.1109/TNNLS.2016.2599820", "title": "Evaluating the Visualization of What a Deep Neural Network Has Learned"},
+  {"doi": "10.48550/arXiv.1806.07421", "title": "RISE: Randomized Input Sampling for Explanation of Black-box Models"},
+  {"doi": "10.1038/s42256-019-0138-9", "title": "From local explanations to global understanding with explainable AI for trees"},
+  {"doi": "10.1613/jair.953", "title": "SMOTE: Synthetic Minority Over-sampling Technique"},
+  {"doi": "10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2", "title": "VERIFICATION OF FORECASTS EXPRESSED IN TERMS OF PROBABILITY"},
+  {"doi": "10.1609/aaai.v29i1.9602", "title": "Obtaining Well Calibrated Probabilities Using Bayesian Binning"},
+  {"doi": "10.1023/A:1010933404324", "title": "Random Forests"},
+  {"doi": "10.1214/aos/1013203451", "title": "Greedy function approximation: A gradient boosting machine."},
+  {"doi": "10.1145/1102351.1102430", "title": "Predicting good probabilities with supervised learning"},
+  {"doi": "10.1109/ICPR.2010.764", "title": "The Balanced Accuracy and Its Posterior Distribution"},
+  {"doi": "10.1186/s12864-019-6413-7", "title": "The advantages of the Matthews correlation coefficient (MCC) over F1 score and accuracy in binary classification evaluation"},
+  {"doi": "10.1002/1097-0142(1950)3:1<32::AID-CNCR2820030106>3.0.CO;2-3", "title": "Index for rating diagnostic tests"},
+  {"doi": "10.1093/biomet/52.3-4.591", "title": "An Analysis of Variance Test for Normality (Complete Samples)"},
+  {"doi": "10.2307/3001968", "title": "Individual Comparisons by Ranking Methods"},
+  {"doi": "10.3389/fpsyg.2013.00863", "title": "Calculating and reporting effect sizes to facilitate cumulative science: a practical primer for t-tests and ANOVAs"}
 ]

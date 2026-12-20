@@ -25,7 +25,7 @@ Rather than reporting accuracies inflated by repeated-measures speaker leakage o
 | **Acoustic-Family Grouped SHAP** ($K=5$) | **`.573`** (`LogReg`, $p_{\text{Holm}} = .024$), **`.705`** (`RF`, $p_{\text{Holm}} = .008$) | **`.857–.924`** across **all 5/5 models** (**$p_{\text{Holm}} \le 2.1 \times 10^{-5}$**, $d_z = 11.05–26.11$) |
 | **LIME vs. SHAP & Faithfulness** | $\tau = .338–.424$ (`58%–69%` overlap); LIME Del `+.065–+.274` | **LIME collapses**: $\tau = .011–.026$, LIME Del `+.005–+.026`; SHAP Del `+.034–+.370`, Ins `+.031–+.204` |
 
-Full statistical tables, external transfer analysis (`Oxford ↔ Sakar` across `train_only`, `RobustScaler`, `per_cohort`, and `quantile` scaling plus OOF Youden-$J$ recovery; `PPE` $\text{SMD} = +3.97$), Adebayo randomization sanity checks (`Oxford MLP` $\rho = .957$ warning), and APA 7th references appear in [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md), with Times New Roman editable exports at [`docs/TECHNICAL_REPORT.docx`](docs/TECHNICAL_REPORT.docx) and [`docs/TECHNICAL_REPORT.pdf`](docs/TECHNICAL_REPORT.pdf).
+Full statistical tables, external transfer analysis (`Oxford ↔ Sakar` across `train_only`, `RobustScaler`, `per_cohort`, and `quantile` scaling plus OOF Youden-$J$ recovery; `PPE` $\text{SMD} = +3.97$), Adebayo randomization sanity checks (`Oxford MLP` $\rho = .957$ warning), and `38` sequentially numbered references (`[1]–[38]`) appear in [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md), with Times New Roman editable exports at [`docs/TECHNICAL_REPORT.docx`](docs/TECHNICAL_REPORT.docx) and [`docs/TECHNICAL_REPORT.pdf`](docs/TECHNICAL_REPORT.pdf).
 
 ![Leakage Inflation Benchmark](docs/figures/fig1_leakage_inflation.png)
 

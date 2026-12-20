@@ -280,6 +280,17 @@ def polish_document_xml(doc_bytes: bytes, margin_twips: int = 1120) -> bytes:
                 sp = _ensure_child(ppr, "spacing")
                 _set_attrs(sp, {"before": "0", "after": "40", "line": "280", "lineRule": "auto"})
             _order_el(ppr, _PPR_ORDER)
+        elif re.match(r"^\[\d+\]\s", txt):
+            ppr = _ensure_first(p, "pPr")
+            _ensure_child(ppr, "jc").set(wtag("val"), "left")
+            sp = _ensure_child(ppr, "spacing")
+            _set_attrs(sp, {"before": "0", "after": "55", "line": "270", "lineRule": "auto"})
+            ind = _ensure_child(ppr, "ind")
+            _set_attrs(ind, {"left": "360", "hanging": "360"})
+            _order_el(ppr, _PPR_ORDER)
+            for r in p.findall(f".//{wtag('r')}"):
+                rpr = _ensure_first(r, "rPr")
+                _style_rpr(rpr, BODY_FONT, 20, color="111827")
 
     for tbl in body.findall(f".//{wtag('tbl')}"):
         tbl_pr = _ensure_first(tbl, "tblPr")
