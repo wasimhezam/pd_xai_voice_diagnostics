@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-title: "Leakage-Free & Collinearity-Aware XAI Benchmark for Voice-Based Parkinson's Diagnostics"
-message: "If you use this benchmark or codebase in your research, please cite it using the metadata below."
+title: "Leakage-Free and Collinearity-Aware Explainable Artificial Intelligence for Voice-Based Parkinson's Disease Diagnostics"
+message: "If you use this benchmark, manuscript report, or codebase in your research, please cite it using the metadata below."
 type: software
 authors:
   - family-names: Hezam
@@ -11,7 +11,7 @@ repository-code: "https://github.com/wasimhezam/pd_xai_voice_diagnostics"
 url: "https://github.com/wasimhezam/pd_xai_voice_diagnostics"
 license: MIT
 version: "1.1.0"
-date-released: "2026-12-17"
+date-released: "2026-12-20"
 keywords:
   - parkinsons-disease
   - explainable-ai
