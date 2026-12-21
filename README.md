@@ -48,6 +48,9 @@ Full statistical tables, external transfer analysis (`Oxford ↔ Sakar` with `2,
 ├── docs/
 │   ├── TECHNICAL_REPORT.{md,docx,pdf}     # Journal manuscript + editable Times New Roman DOCX & PDF
 │   ├── TECHNICAL_REPORT_BLINDED.{docx,pdf} # Anonymized manuscript & metadata copy for double-blind review
+│   ├── COVER_LETTER.{md,docx,pdf}         # Tailored submission cover letter (Elsevier & Waiver-ready BMC/OA)
+│   ├── TITLE_PAGE.{md,docx,pdf}           # Standalone Title Page & declarations for double-blind portals
+│   ├── SUBMISSION_PACKAGE.md              # Verified journal guide, <=85-char Highlights & <=350w Structured Abstract
 │   ├── verified_refs_input.json           # Audited DOIs verified against OpenAlex and Crossref
 │   ├── tables/                            # Committed within-cohort, XAI, ablation & transfer CSV/JSON tables
 │   └── figures/                           # 600-DPI PNGs (fig1–fig6) + vector/{pdf,svg} editable exports

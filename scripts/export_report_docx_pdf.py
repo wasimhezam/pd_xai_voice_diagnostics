@@ -331,6 +331,19 @@ def polish_document_xml(doc_bytes: bytes, margin_twips: int = 1120) -> bytes:
             "Code & Reproducibility Archive:",
             "Version / Date:",
             "Keywords:",
+            "Date:",
+            "Corresponding Author:",
+            "Email:",
+            "Manuscript Title:",
+            "Running Title:",
+            "To the Editorial Board",
+            "Dear ",
+            "Sincerely,",
+            "Wasim Hezam",
+            "Repository:",
+            "Biomedical Signal Processing",
+            "Department of Computer Science",
+            "(Alternative targets",
         )):
             ppr = _ensure_first(p, "pPr")
             _ensure_child(ppr, "jc").set(wtag("val"), "left")
@@ -344,6 +357,13 @@ def polish_document_xml(doc_bytes: bytes, margin_twips: int = 1120) -> bytes:
                 "Source Repository:",
                 "Code & Reproducibility Archive:",
                 "Version / Date:",
+                "Date:",
+                "Corresponding Author:",
+                "Email:",
+                "Running Title:",
+                "Wasim Hezam",
+                "Repository:",
+                "Department of Computer Science",
             )):
                 sp = _ensure_child(ppr, "spacing")
                 _set_attrs(sp, {"before": "0", "after": "40", "line": "280", "lineRule": "auto"})
@@ -468,15 +488,19 @@ def export_technical_report(
 
 
 def main() -> None:
-    md_path = ROOT / "docs" / "TECHNICAL_REPORT.md"
-    docx_path = ROOT / "docs" / "TECHNICAL_REPORT.docx"
-    blind_docx_path = ROOT / "docs" / "TECHNICAL_REPORT_BLINDED.docx"
-    pdf_path = export_technical_report(md_path, docx_path, blinded=False)
-    blind_pdf_path = export_technical_report(md_path, blind_docx_path, blinded=True)
-    print(f"DOCX generated:         {docx_path}")
-    print(f"PDF synced:             {pdf_path}")
-    print(f"Blinded DOCX generated: {blind_docx_path}")
-    print(f"Blinded PDF synced:     {blind_pdf_path}")
+    targets = [
+        ("TECHNICAL_REPORT.md", "TECHNICAL_REPORT.docx", False),
+        ("TECHNICAL_REPORT.md", "TECHNICAL_REPORT_BLINDED.docx", True),
+        ("TITLE_PAGE.md", "TITLE_PAGE.docx", False),
+        ("COVER_LETTER.md", "COVER_LETTER.docx", False),
+    ]
+    for src_name, dst_name, blind_flag in targets:
+        src_path = ROOT / "docs" / src_name
+        if not src_path.exists():
+            continue
+        dst_docx = ROOT / "docs" / dst_name
+        pdf_path = export_technical_report(src_path, dst_docx, blinded=blind_flag)
+        print(f"Exported: {dst_docx.name} & {pdf_path.name} (blinded={blind_flag})")
 
 
 if __name__ == "__main__":
