@@ -56,6 +56,13 @@ _RPR_ORDER = [
     "highlight", "u", "vertAlign",
 ]
 
+_SECTPR_ORDER = [
+    "footnotePr", "endnotePr", "type", "pgSz", "pgMar", "paperSrc",
+    "pgBorders", "lnNumType", "pgNumType", "cols", "formProt", "vAlign",
+    "noEndnote", "titlePg", "textDirection", "bidi", "rtlGutter", "docGrid",
+    "printerSettings",
+]
+
 _PPR_ORDER = [
     "pStyle", "keepNext", "keepLines", "pageBreakBefore", "pBdr", "shd",
     "spacing", "ind", "jc",
@@ -167,9 +174,10 @@ def anonymize_markdown_for_blind_review(md_text: str) -> str:
         "[Anonymized Repository Archive; Included in Supplementary Submission Package]",
         text,
     )
-    text = text.replace(
-        "**Wasim Hezam:**",
-        "**Author 1 (Corresponding Author):**",
+    text = re.sub(
+        r"\*\*Wasim Hezam:\*\*.*",
+        "Omitted for double-anonymized peer review (complete CRediT statement is provided on the separate Title Page).",
+        text,
     )
     text = text.replace("Wasim Hezam", "[Anonymized Author]")
     text = text.replace("Department of Computer Science, Taiz University, Taiz, Yemen", "[Anonymized Institution]")
@@ -292,8 +300,12 @@ def _para_text(p: ET.Element) -> str:
     return "".join(t.text or "" for t in p.findall(f".//{wtag('t')}"))
 
 
-def polish_document_xml(doc_bytes: bytes, margin_twips: int = 1120) -> bytes:
-    """Enforce clean A4 0.875-in margins, left-aligned captions/metadata, and crisp tables."""
+def polish_document_xml(
+    doc_bytes: bytes,
+    margin_twips: int = 1120,
+    line_numbers: bool = False,
+) -> bytes:
+    """Enforce clean A4 0.875-in margins, optional continuous line numbers, and crisp tables."""
     root = ET.fromstring(doc_bytes)
     body = root.find(wtag("body"))
     if body is None:
@@ -312,6 +324,10 @@ def polish_document_xml(doc_bytes: bytes, margin_twips: int = 1120) -> bytes:
             "footer": "500",
             "gutter": "0",
         })
+        if line_numbers:
+            ln = _ensure_child(sect, "lnNumType")
+            _set_attrs(ln, {"countBy": "1", "restart": "continuous"})
+        _order_el(sect, _SECTPR_ORDER)
 
     for p in body.findall(f".//{wtag('p')}"):
         txt = _para_text(p).strip()
@@ -325,12 +341,14 @@ def polish_document_xml(doc_bytes: bytes, margin_twips: int = 1120) -> bytes:
             "Table ",
             "Author:",
             "Author(s):",
+            "*Corresponding Author:",
             "Affiliation:",
             "Affiliation(s):",
             "Source Repository:",
             "Code & Reproducibility Archive:",
             "Version / Date:",
             "Keywords:",
+            "Word & Element Counts:",
             "Date:",
             "Corresponding Author:",
             "Email:",
@@ -343,7 +361,6 @@ def polish_document_xml(doc_bytes: bytes, margin_twips: int = 1120) -> bytes:
             "Repository:",
             "Biomedical Signal Processing",
             "Department of Computer Science",
-            "(Alternative targets",
         )):
             ppr = _ensure_first(p, "pPr")
             _ensure_child(ppr, "jc").set(wtag("val"), "left")
@@ -352,11 +369,13 @@ def polish_document_xml(doc_bytes: bytes, margin_twips: int = 1120) -> bytes:
             if txt.startswith((
                 "Author:",
                 "Author(s):",
+                "*Corresponding Author:",
                 "Affiliation:",
                 "Affiliation(s):",
                 "Source Repository:",
                 "Code & Reproducibility Archive:",
                 "Version / Date:",
+                "Word & Element Counts:",
                 "Date:",
                 "Corresponding Author:",
                 "Email:",
@@ -440,6 +459,7 @@ def export_technical_report(
     md_path: Path,
     docx_path: Path,
     blinded: bool = False,
+    line_numbers: bool = False,
 ) -> Path:
     """Compile Markdown manuscript to editable Times New Roman DOCX and LibreOffice PDF."""
     docx_path.parent.mkdir(parents=True, exist_ok=True)
@@ -468,7 +488,7 @@ def export_technical_report(
                 if item.filename == "word/styles.xml":
                     data = polish_styles_xml(data)
                 elif item.filename == "word/document.xml":
-                    data = polish_document_xml(data)
+                    data = polish_document_xml(data, line_numbers=line_numbers)
                 elif blinded and item.filename in ("docProps/core.xml", "docProps/app.xml"):
                     data = polish_core_xml_blind(data)
                 zout.writestr(item, data)
@@ -489,18 +509,21 @@ def export_technical_report(
 
 def main() -> None:
     targets = [
-        ("TECHNICAL_REPORT.md", "TECHNICAL_REPORT.docx", False),
-        ("TECHNICAL_REPORT.md", "TECHNICAL_REPORT_BLINDED.docx", True),
-        ("TITLE_PAGE.md", "TITLE_PAGE.docx", False),
-        ("COVER_LETTER.md", "COVER_LETTER.docx", False),
+        ("TECHNICAL_REPORT.md", "TECHNICAL_REPORT.docx", False, False),
+        ("TECHNICAL_REPORT.md", "TECHNICAL_REPORT_BLINDED.docx", True, True),
+        ("TITLE_PAGE.md", "TITLE_PAGE.docx", False, False),
+        ("HIGHLIGHTS.md", "HIGHLIGHTS.docx", False, False),
+        ("COVER_LETTER.md", "COVER_LETTER.docx", False, False),
     ]
-    for src_name, dst_name, blind_flag in targets:
+    for src_name, dst_name, blind_flag, ln_flag in targets:
         src_path = ROOT / "docs" / src_name
         if not src_path.exists():
             continue
         dst_docx = ROOT / "docs" / dst_name
-        pdf_path = export_technical_report(src_path, dst_docx, blinded=blind_flag)
-        print(f"Exported: {dst_docx.name} & {pdf_path.name} (blinded={blind_flag})")
+        pdf_path = export_technical_report(
+            src_path, dst_docx, blinded=blind_flag, line_numbers=ln_flag
+        )
+        print(f"Exported: {dst_docx.name} & {pdf_path.name} (blinded={blind_flag}, line_numbers={ln_flag})")
 
 
 if __name__ == "__main__":
