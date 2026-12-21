@@ -142,8 +142,57 @@ def _latex_fragment_to_md(expr: str) -> str:
     return s
 
 
-def preprocess_markdown_for_docx(md_text: str) -> str:
+def anonymize_markdown_for_blind_review(md_text: str) -> str:
+    """Strip author, institution, and repository identifiers for double-blind review."""
+    text = md_text
+    replacements = [
+        (
+            r"\*\*Author:\*\*.*?  $",
+            "**Author(s):** [Anonymized for Double-Blind Peer Review]  ",
+        ),
+        (
+            r"\*\*Affiliation:\*\*.*?  $",
+            "**Affiliation(s):** [Anonymized for Double-Blind Peer Review]  ",
+        ),
+        (
+            r"\*\*Source Repository:\*\*.*?  $",
+            "**Code & Reproducibility Archive:** [Anonymized Repository Link Omitted for Double-Blind Review]  ",
+        ),
+    ]
+    for pattern, repl in replacements:
+        text = re.sub(pattern, repl, text, flags=re.M)
+
+    text = re.sub(
+        r"\[`github\.com/wasimhezam/pd_xai_voice_diagnostics`\]\(https://github\.com/wasimhezam/pd_xai_voice_diagnostics\)",
+        "[Anonymized Repository Archive; Included in Supplementary Submission Package]",
+        text,
+    )
+    text = text.replace(
+        "**Wasim Hezam:**",
+        "**Author 1 (Corresponding Author):**",
+    )
+    text = text.replace("Wasim Hezam", "[Anonymized Author]")
+    text = text.replace("Department of Computer Science, Taiz University, Taiz, Yemen", "[Anonymized Institution]")
+    text = text.replace("Taiz University", "[Anonymized Institution]")
+    text = re.sub(r"https?://github\.com/wasimhezam/[^\s\)\]]+", "[Anonymized URL]", text)
+    text = text.replace("wasimhezam", "anonymized_author")
+    return text
+
+
+def polish_core_xml_blind(core_bytes: bytes) -> bytes:
+    """Scrub creator and modifier metadata from OOXML docProps for double-blind review."""
+    root = ET.fromstring(core_bytes)
+    for elem in root.iter():
+        local = elem.tag.split("}")[-1]
+        if local in ("creator", "lastModifiedBy", "company", "manager"):
+            elem.text = "Anonymous" if local in ("creator", "lastModifiedBy") else ""
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
+def preprocess_markdown_for_docx(md_text: str, blinded: bool = False) -> str:
     """Prepare manuscript Markdown for clean native DOCX rendering."""
+    if blinded:
+        md_text = anonymize_markdown_for_blind_review(md_text)
     lines = md_text.splitlines()
     out: list[str] = []
     in_fence = False
@@ -271,12 +320,31 @@ def polish_document_xml(doc_bytes: bytes, margin_twips: int = 1120) -> bytes:
             _ensure_child(ppr, "jc").set(wtag("val"), "center")
             _ensure_child(ppr, "keepNext")
             _order_el(ppr, _PPR_ORDER)
-        elif txt.startswith(("Figure ", "Table ", "Author:", "Affiliation:", "Source Repository:", "Version / Date:", "Keywords:")):
+        elif txt.startswith((
+            "Figure ",
+            "Table ",
+            "Author:",
+            "Author(s):",
+            "Affiliation:",
+            "Affiliation(s):",
+            "Source Repository:",
+            "Code & Reproducibility Archive:",
+            "Version / Date:",
+            "Keywords:",
+        )):
             ppr = _ensure_first(p, "pPr")
             _ensure_child(ppr, "jc").set(wtag("val"), "left")
             if txt.startswith("Table "):
                 _ensure_child(ppr, "keepNext")
-            if txt.startswith(("Author:", "Affiliation:", "Source Repository:", "Version / Date:")):
+            if txt.startswith((
+                "Author:",
+                "Author(s):",
+                "Affiliation:",
+                "Affiliation(s):",
+                "Source Repository:",
+                "Code & Reproducibility Archive:",
+                "Version / Date:",
+            )):
                 sp = _ensure_child(ppr, "spacing")
                 _set_attrs(sp, {"before": "0", "after": "40", "line": "280", "lineRule": "auto"})
             _order_el(ppr, _PPR_ORDER)
@@ -348,9 +416,16 @@ def polish_document_xml(doc_bytes: bytes, margin_twips: int = 1120) -> bytes:
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
-def export_technical_report(md_path: Path, docx_path: Path) -> Path:
+def export_technical_report(
+    md_path: Path,
+    docx_path: Path,
+    blinded: bool = False,
+) -> Path:
+    """Compile Markdown manuscript to editable Times New Roman DOCX and LibreOffice PDF."""
     docx_path.parent.mkdir(parents=True, exist_ok=True)
-    cleaned_md = preprocess_markdown_for_docx(md_path.read_text(encoding="utf-8"))
+    cleaned_md = preprocess_markdown_for_docx(
+        md_path.read_text(encoding="utf-8"), blinded=blinded
+    )
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp_md = Path(tmpdir) / md_path.name
         tmp_md.write_text(cleaned_md, encoding="utf-8")
@@ -374,6 +449,8 @@ def export_technical_report(md_path: Path, docx_path: Path) -> Path:
                     data = polish_styles_xml(data)
                 elif item.filename == "word/document.xml":
                     data = polish_document_xml(data)
+                elif blinded and item.filename in ("docProps/core.xml", "docProps/app.xml"):
+                    data = polish_core_xml_blind(data)
                 zout.writestr(item, data)
         shutil.copy2(polished, docx_path)
 
@@ -393,9 +470,13 @@ def export_technical_report(md_path: Path, docx_path: Path) -> Path:
 def main() -> None:
     md_path = ROOT / "docs" / "TECHNICAL_REPORT.md"
     docx_path = ROOT / "docs" / "TECHNICAL_REPORT.docx"
-    pdf_path = export_technical_report(md_path, docx_path)
-    print(f"DOCX generated: {docx_path}")
-    print(f"PDF synced:     {pdf_path}")
+    blind_docx_path = ROOT / "docs" / "TECHNICAL_REPORT_BLINDED.docx"
+    pdf_path = export_technical_report(md_path, docx_path, blinded=False)
+    blind_pdf_path = export_technical_report(md_path, blind_docx_path, blinded=True)
+    print(f"DOCX generated:         {docx_path}")
+    print(f"PDF synced:             {pdf_path}")
+    print(f"Blinded DOCX generated: {blind_docx_path}")
+    print(f"Blinded PDF synced:     {blind_pdf_path}")
 
 
 if __name__ == "__main__":

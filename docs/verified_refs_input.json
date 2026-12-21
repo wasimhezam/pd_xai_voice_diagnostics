@@ -32,5 +32,6 @@
   {"doi": "10.1002/1097-0142(1950)3:1<32::AID-CNCR2820030106>3.0.CO;2-3", "title": "Index for rating diagnostic tests"},
   {"doi": "10.1093/biomet/52.3-4.591", "title": "An Analysis of Variance Test for Normality (Complete Samples)"},
   {"doi": "10.2307/3001968", "title": "Individual Comparisons by Ranking Methods"},
-  {"doi": "10.3389/fpsyg.2013.00863", "title": "Calculating and reporting effect sizes to facilitate cumulative science: a practical primer for t-tests and ANOVAs"}
+  {"doi": "10.3389/fpsyg.2013.00863", "title": "Calculating and reporting effect sizes to facilitate cumulative science: a practical primer for t-tests and ANOVAs"},
+  {"doi": "10.1136/bmj-2023-078378", "title": "TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods"}
 ]

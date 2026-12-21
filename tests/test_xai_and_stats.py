@@ -23,6 +23,7 @@ from src.models.benchmark import (
     compute_metrics,
     select_youden_threshold,
 )
+from src.utils.plotting import _save_figure
 from src.utils.statistics import (
     holm_bonferroni,
     paired_difference_summary,
@@ -154,3 +155,19 @@ def test_subject_stratified_bootstrap_ci_bounds_and_stratification() -> None:
     assert np.isfinite(lo_auc) and np.isfinite(hi_auc)
     # Stratified resampling must maintain exactly 24 positives on every draw.
     assert cis["class_balance_sum"] == (24.0, 24.0)
+
+
+def test_save_figure_writes_raster_and_vectors(tmp_path: Path) -> None:
+    """Verify _save_figure generates high-DPI PNG plus PDF and SVG vector copies."""
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots()
+    ax.plot([0, 1], [0, 1])
+    out_png = tmp_path / "sample_fig.png"
+    _save_figure(fig, out_png)
+
+    assert out_png.exists() and out_png.stat().st_size > 0
+    pdf_path = tmp_path / "vector" / "sample_fig.pdf"
+    svg_path = tmp_path / "vector" / "sample_fig.svg"
+    assert pdf_path.exists() and pdf_path.read_bytes().startswith(b"%PDF-")
+    assert svg_path.exists() and "<svg" in svg_path.read_text(encoding="utf-8")

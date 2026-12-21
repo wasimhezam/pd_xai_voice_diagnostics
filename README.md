@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/wasimhezam/pd_xai_voice_diagnostics/actions/workflows/ci.yml/badge.svg)](https://github.com/wasimhezam/pd_xai_voice_diagnostics/actions/workflows/ci.yml)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/Tests-13%2F13_Passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-14%2F14_Passing-brightgreen.svg)](tests/)
 [![Datasets](https://img.shields.io/badge/UCI_Datasets-Oxford_%26_Sakar-orange.svg)](data/README.md)
 
 **Author:** Wasim Hezam · Department of Computer Science, Taiz University · December 2026 (`v1.1.0`)
@@ -26,7 +26,7 @@ Enforcing participant-disjoint splitting (`StratifiedGroupKFold`), `ECE` calibra
 | **Prerequisite Pre-Split SMOTE** (`HistGB`) | `95.2%` BalAcc (`.027` ECE) $\rightarrow$ clean `.157` ECE (`+30.61 pp` vs. in-fold SMOTE, $p_{\text{Holm}} < .001$) | `96.1%` BalAcc (`.027` ECE) $\rightarrow$ **`75.3%`** in-fold SMOTE (`+20.85 pp`, $p_{\text{Holm}} < .001$) |
 | **Prerequisite Gender Control** | *Not applicable* (`22` acoustic predictors) | Excluding `gender` (`752f`) leaves `HistGB` steady (`74.8%` vs. `74.7%` SubjBalAcc; `.895` SubjAUC) |
 
-Full statistical tables, external transfer analysis (`Oxford ↔ Sakar` with `2,000`-resample subject-stratified `95%` bootstrap CIs—e.g., `Sakar → Oxford` `LogReg` strict AUC `.802 [.599, .953]` and Youden Balanced Accuracy `75.0% [56.2%, 91.7%]`; `PPE` $\text{SMD} = +3.97$), and `38` sequentially numbered references (`[1]–[38]`) appear in [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md), with Times New Roman editable exports at [`docs/TECHNICAL_REPORT.docx`](docs/TECHNICAL_REPORT.docx) and [`docs/TECHNICAL_REPORT.pdf`](docs/TECHNICAL_REPORT.pdf).
+Full statistical tables, external transfer analysis (`Oxford ↔ Sakar` with `2,000`-resample subject-stratified `95%` bootstrap CIs—e.g., `Sakar → Oxford` `LogReg` strict AUC `.802 [.599, .953]` and Youden Balanced Accuracy `75.0% [56.2%, 91.7%]`; `PPE` $\text{SMD} = +3.97$), journal declarations (`CRediT`, *Ethics Exemption*, *TRIPOD+AI* adherence matrix), and `39` sequentially numbered references (`[1]–[39]`) appear in [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md), with Times New Roman editable camera-ready and double-blind exports at [`docs/TECHNICAL_REPORT.docx`](docs/TECHNICAL_REPORT.docx), [`docs/TECHNICAL_REPORT.pdf`](docs/TECHNICAL_REPORT.pdf), [`docs/TECHNICAL_REPORT_BLINDED.docx`](docs/TECHNICAL_REPORT_BLINDED.docx), and [`docs/TECHNICAL_REPORT_BLINDED.pdf`](docs/TECHNICAL_REPORT_BLINDED.pdf).
 
 ![Multi-Seed XAI Stability Comparison](docs/figures/fig3_xai_stability_comparison.png)
 
@@ -47,9 +47,10 @@ Full statistical tables, external transfer analysis (`Oxford ↔ Sakar` with `2,
 │   └── processed/                         # 16 harmonized cross-dataset feature extracts & metadata
 ├── docs/
 │   ├── TECHNICAL_REPORT.{md,docx,pdf}     # Journal manuscript + editable Times New Roman DOCX & PDF
+│   ├── TECHNICAL_REPORT_BLINDED.{docx,pdf} # Anonymized manuscript & metadata copy for double-blind review
 │   ├── verified_refs_input.json           # Audited DOIs verified against OpenAlex and Crossref
 │   ├── tables/                            # Committed within-cohort, XAI, ablation & transfer CSV/JSON tables
-│   └── figures/                           # 6 publication visualizations (fig1–fig6)
+│   └── figures/                           # 600-DPI PNGs (fig1–fig6) + vector/{pdf,svg} editable exports
 ├── notebooks/
 │   └── 01_end_to_end_walkthrough.ipynb    # Executed fresh-clone walkthrough loading committed docs/tables/
 ├── scripts/
@@ -60,7 +61,7 @@ Full statistical tables, external transfer analysis (`Oxford ↔ Sakar` with `2,
 │   ├── xai_analysis/                      # SHAP/LIME extractors, multi-metric AOPC, sanity & grouped SHAP
 │   ├── utils/                             # Paired statistics, Holm correction, figure generators
 │   └── run_benchmark.py                   # Phase-cached CLI benchmark runner
-└── tests/                                 # 13 automated leakage guards and XAI/statistics unit tests
+└── tests/                                 # 14 automated leakage guards and XAI/statistics unit tests
 ```
 
 ---

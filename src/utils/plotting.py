@@ -19,11 +19,30 @@ def _set_style() -> None:
     sns.set_theme(style="whitegrid", context="paper", font_scale=1.1)
     plt.rcParams.update({
         "figure.dpi": 150,
-        "savefig.dpi": 300,
+        "savefig.dpi": 600,
         "savefig.bbox": "tight",
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,
+        "svg.fonttype": "none",
         "axes.spines.top": False,
         "axes.spines.right": False,
     })
+
+
+def _save_figure(
+    fig_or_grid: Any,
+    out_path: Path,
+    vector_formats: tuple[str, ...] = ("pdf", "svg"),
+) -> None:
+    """Persist 600-DPI raster output alongside editable vector copies in vector/."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig_or_grid.savefig(out_path)
+    vec_dir = out_path.parent / "vector"
+    vec_dir.mkdir(parents=True, exist_ok=True)
+    for fmt in vector_formats:
+        fig_or_grid.savefig(vec_dir / f"{out_path.stem}.{fmt}")
+    fig = fig_or_grid.fig if hasattr(fig_or_grid, "fig") else fig_or_grid
+    plt.close(fig)
 
 
 def plot_leakage_inflation(
@@ -86,8 +105,7 @@ def plot_leakage_inflation(
         y=1.06,
     )
     fig.tight_layout()
-    fig.savefig(out_path)
-    plt.close(fig)
+    _save_figure(fig, out_path)
 
 
 def plot_collinearity_heatmap(bundle: DatasetBundle, out_path: Path) -> None:
@@ -109,8 +127,7 @@ def plot_collinearity_heatmap(bundle: DatasetBundle, out_path: Path) -> None:
         fontweight="bold",
         y=1.02,
     )
-    g.savefig(out_path)
-    plt.close(g.fig)
+    _save_figure(g, out_path)
 
 
 def plot_xai_stability_comparison(
@@ -171,8 +188,7 @@ def plot_xai_stability_comparison(
         bbox_to_anchor=(0.5, 1.06),
     )
     fig.tight_layout()
-    fig.savefig(out_path)
-    plt.close(fig)
+    _save_figure(fig, out_path)
 
 
 def plot_faithfulness_deletion(
@@ -213,8 +229,7 @@ def plot_faithfulness_deletion(
         ax.set_ylabel("Mean Probability Drop (Baseline - Masked)")
         ax.legend(frameon=False, fontsize=8.0, loc="upper left")
     fig.tight_layout()
-    fig.savefig(out_path)
-    plt.close(fig)
+    _save_figure(fig, out_path)
 
 
 def plot_cross_dataset_shift(
@@ -313,8 +328,7 @@ def plot_cross_dataset_shift(
     axes[2].set_xlabel("Standardized Mean Difference")
 
     fig.tight_layout()
-    fig.savefig(out_path)
-    plt.close(fig)
+    _save_figure(fig, out_path)
 
 
 def plot_faithfulness_sanity_and_gender(
@@ -390,5 +404,4 @@ def plot_faithfulness_sanity_and_gender(
     axes[2].legend(frameon=False, fontsize=6.8, loc="upper right")
 
     fig.tight_layout()
-    fig.savefig(out_path)
-    plt.close(fig)
+    _save_figure(fig, out_path)

@@ -77,7 +77,7 @@ All XAI audits operated exclusively on clean `subject_wise` `StratifiedGroupKFol
 
 ### 2.6 Statistical Inference
 
-Paired contrasts over `10` predictive seeds ($df = 9$) and `5` XAI audit seeds ($df = 4$) reported mean differences, difference SDs, 95% CIs, and paired Cohen's $d_z$ effect sizes [36] ([`src/utils/statistics.py`](../src/utils/statistics.py)). Paired difference normality was tested via Shapiro–Wilk (*α* = .05) [37]; normal contrasts used two-sided paired $t$-tests and non-normal contrasts used exact Wilcoxon signed-rank tests [38], adjusted across the five architectures using Holm–Bonferroni correction ($p_{\text{Holm}}$) [29]. All workflows are guarded by `13` automated unit/leakage tests in [`tests/`](../tests) executed on GitHub Actions CI.
+Paired contrasts over `10` predictive seeds ($df = 9$) and `5` XAI audit seeds ($df = 4$) reported mean differences, difference SDs, 95% CIs, and paired Cohen's $d_z$ effect sizes [36] ([`src/utils/statistics.py`](../src/utils/statistics.py)). Paired difference normality was tested via Shapiro–Wilk (*α* = .05) [37]; normal contrasts used two-sided paired $t$-tests and non-normal contrasts used exact Wilcoxon signed-rank tests [38], adjusted across the five architectures using Holm–Bonferroni correction ($p_{\text{Holm}}$) [29]. All workflows are guarded by `14` automated unit/leakage tests in [`tests/`](../tests) executed on GitHub Actions CI.
 
 ---
 
@@ -200,7 +200,49 @@ Clinical speech XAI studies should pair participant-disjoint validation [12, 13,
 
 ## Data and Code Availability
 
-All benchmark pipelines, SHA-256 dataset verifiers, `K = 5` multi-seed XAI evaluators, figure generators, executed walkthrough notebooks, curated tables, and `13` automated pytest leakage/XAI CI tests are openly available at [`github.com/wasimhezam/pd_xai_voice_diagnostics`](https://github.com/wasimhezam/pd_xai_voice_diagnostics) (`v1.1.0`, MIT License). Original raw datasets remain permanently archived at the UCI Machine Learning Repository under DOIs [`10.24432/C59C74`](https://doi.org/10.24432/C59C74) [1] and [`10.24432/C5MS4X`](https://doi.org/10.24432/C5MS4X) [3].
+All benchmark pipelines, SHA-256 dataset verifiers, `K = 5` multi-seed XAI evaluators, `600`-DPI and vector (`.pdf`/`.svg`) figure generators, executed walkthrough notebooks, curated tables, and `14` automated pytest leakage/XAI CI tests are openly available at [`github.com/wasimhezam/pd_xai_voice_diagnostics`](https://github.com/wasimhezam/pd_xai_voice_diagnostics) (`v1.1.0`, MIT License). Original raw datasets remain permanently archived at the UCI Machine Learning Repository under DOIs [`10.24432/C59C74`](https://doi.org/10.24432/C59C74) [1] and [`10.24432/C5MS4X`](https://doi.org/10.24432/C5MS4X) [3].
+
+---
+
+## Declarations
+
+### Ethical Approval and Consent to Participate
+
+This study performs secondary computational analysis strictly on two de-identified, publicly archived sustained-vowel speech benchmark datasets hosted by the UCI Machine Learning Repository (`Oxford PD`, DOI `10.24432/C59C74` [1], `CC BY 4.0`; `Sakar PD`, DOI `10.24432/C5MS4X` [3]). No new human participant recruitment, clinical intervention, or access to identifiable private health records occurred; original institutional ethical approvals and participant consent were obtained by the respective dataset authors [2, 4], making secondary computational re-analysis exempt from separate ethical board review.
+
+### CRediT Authorship Contribution Statement
+
+**Wasim Hezam:** Conceptualization, Data Curation, Formal Analysis, Investigation, Methodology, Software, Validation, Visualization, Writing – Original Draft, Writing – Review & Editing.
+
+### Funding
+
+This research received no specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+### Competing Interests
+
+The author declares no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+### Generative AI Disclosure
+
+During the preparation of this work, the author used AI-assisted software tooling to accelerate automated regression-test scaffolding and copy-editing refinement. After using these tools, the author independently audited all statistical code, verified every numerical output against cached benchmark tables and cited DOIs, and takes full responsibility for the integrity and content of the publication.
+
+---
+
+## Reporting Guideline Adherence (TRIPOD+AI)
+
+This study adheres to the **TRIPOD+AI (2024)** reporting guideline for clinical prediction and explainable machine learning studies (**Table 5**) [39].
+
+**Table 5.** *Summary mapping of study reporting elements to TRIPOD+AI [39] domains.*
+
+| TRIPOD+AI Domain | Study Implementation & Location |
+|---|---|
+| **Title, Abstract & Open Science** | Structured XAI objectives, sample sizes, uncertainty bounds, and public MIT code/data archive (**Title**, **Abstract**, **Data & Code Availability**) |
+| **Data Sources & Subject IDs** | Raw SHA-256 dataset verification, resolution of `32` distinct Oxford subject IDs vs. `195` recordings, and zero missingness (**Section 2.1**, **Table 1**) |
+| **Predictors & Collinearity** | `22` vs. `753`/`752` predictor definitions, correlation clustering, VIF profiling, and `16`-feature transfer harmonization (**Section 2.2**, **Figure 1**) |
+| **Leakage Guards & Analytical Design** | `StratifiedGroupKFold`, in-fold scaling/`SMOTE`, automated `pytest` invariance checks, and `10` baseline / `K = 5` XAI audit seeds (**Section 2.3**, **2.5**) |
+| **Model Calibration & Metrics** | Discrimination (`ROC-AUC`, `PR-AUC`, `BalAcc`, `MCC`), calibration (`Brier`, `10`-bin `ECE`), and train-only `Youden-J` cutoffs (**Section 2.4**, **Table 2–3**) |
+| **Fairness & External Validation** | `Sakar` `gender` removal (`753 → 752`) and bidirectional transfer (`Oxford ↔ Sakar`) with `2,000`-resample `95%` bootstrap CIs (**Section 3.1**, **Figure 3**, **6C**) |
+| **Post-Hoc XAI & Statistical Testing** | Multi-seed stability, bidirectional AOPC (`Deletion`, `Median`, `Insertion`, `Grouped`), randomization sanity, and `Holm–Bonferroni` tests (**Section 2.5–2.6**, **Table 4**) |
 
 ---
 
@@ -281,3 +323,5 @@ All benchmark pipelines, SHA-256 dataset verifiers, `K = 5` multi-seed XAI evalu
 [37] Shapiro, S. S., & Wilk, M. B. (1965). An Analysis of Variance Test for Normality (Complete Samples). *Biometrika*, 52(3–4), 591–611. https://doi.org/10.1093/biomet/52.3-4.591
 
 [38] Wilcoxon, F. (1945). Individual Comparisons by Ranking Methods. *Biometrics Bulletin*, 1(6), 80–83. https://doi.org/10.2307/3001968
+
+[39] Collins, G. S., Moons, K. G. M., Dhiman, P., Riley, R. D., Beam, A. L., Van Calster, B., Ghassemi, M., Liu, X., Reitsma, J. B., van Smeden, M., Boulesteix, A.-L., Camaradou, J. C., Celi, L. A., Denaxas, S., Denniston, A. K., Glocker, B., Golub, R. M., Harvey, H., Heinze, G., ... Logullo, P. (2024). TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. *BMJ*, 385, e078378. https://doi.org/10.1136/bmj-2023-078378
