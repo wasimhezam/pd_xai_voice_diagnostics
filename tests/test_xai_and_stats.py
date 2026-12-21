@@ -7,6 +7,7 @@ import sys
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -14,8 +15,19 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from src.data_preprocessing.datasets import load_oxford
-from src.models.benchmark import compute_ece, compute_metrics, select_youden_threshold
-from src.utils.statistics import holm_bonferroni, paired_difference_summary
+from src.models.benchmark import (
+    _fast_balanced_accuracy,
+    _fast_binary_pr_auc,
+    _fast_binary_roc_auc,
+    compute_ece,
+    compute_metrics,
+    select_youden_threshold,
+)
+from src.utils.statistics import (
+    holm_bonferroni,
+    paired_difference_summary,
+    subject_stratified_bootstrap_ci,
+)
 from src.xai_analysis.explainers import extract_positive_shap
 from src.xai_analysis.grouped_shap import (
     aggregate_shap_by_groups,
@@ -109,3 +121,36 @@ def test_insertion_grouped_faithfulness_and_randomization_sanity() -> None:
     )
     assert sanity["trained_aopc_excess"] > sanity["randomized_shap_on_trained_aopc_excess"] + 0.05
     assert abs(sanity["importance_spearman_trained_vs_random"]) < 0.70
+
+
+def test_fast_binary_metrics_match_sklearn_with_ties() -> None:
+    """Ensure fast ROC-AUC and PR-AUC helpers match scikit-learn including tied probabilities."""
+    y_true = np.array([1, 1, 1, 0, 0, 1, 0, 0, 1, 0], dtype=int)
+    y_prob = np.array([0.9, 0.7, 0.7, 0.4, 0.7, 0.85, 0.4, 0.2, 0.5, 0.1], dtype=float)
+    assert abs(_fast_binary_roc_auc(y_true, y_prob) - roc_auc_score(y_true, y_prob)) < 1e-12
+    assert abs(_fast_binary_pr_auc(y_true, y_prob) - average_precision_score(y_true, y_prob)) < 1e-12
+    assert abs(_fast_balanced_accuracy(y_true, y_prob, 0.5) - compute_metrics(y_true, y_prob, 0.5)["balanced_accuracy"]) < 1e-12
+
+
+def test_subject_stratified_bootstrap_ci_bounds_and_stratification() -> None:
+    """Verify subject-stratified bootstrap preserves both classes and produces valid CIs."""
+    y_true = np.array([1] * 24 + [0] * 8, dtype=int)
+    rng = np.random.default_rng(7)
+    y_prob = np.clip(np.where(y_true == 1, rng.normal(0.75, 0.15, 32), rng.normal(0.35, 0.15, 32)), 0.01, 0.99)
+    obs_auc = _fast_binary_roc_auc(y_true, y_prob)
+
+    cis = subject_stratified_bootstrap_ci(
+        y_true,
+        y_prob,
+        metric_fns={
+            "roc_auc": _fast_binary_roc_auc,
+            "class_balance_sum": lambda yt, yp: float(np.sum(yt)),
+        },
+        n_boot=200,
+        seed=42,
+    )
+    lo_auc, hi_auc = cis["roc_auc"]
+    assert 0.0 <= lo_auc <= obs_auc <= hi_auc <= 1.0
+    assert np.isfinite(lo_auc) and np.isfinite(hi_auc)
+    # Stratified resampling must maintain exactly 24 positives on every draw.
+    assert cis["class_balance_sum"] == (24.0, 24.0)

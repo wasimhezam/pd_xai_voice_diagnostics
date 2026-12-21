@@ -9,6 +9,7 @@ from imblearn.pipeline import Pipeline as ImbPipeline
 from joblib import Parallel, delayed
 import numpy as np
 import pandas as pd
+from scipy.stats import rankdata
 from sklearn.base import clone
 from sklearn.metrics import (
     accuracy_score,
@@ -28,7 +29,11 @@ from sklearn.utils.class_weight import compute_sample_weight
 from src.data_preprocessing.datasets import DatasetBundle
 from src.models.deep_learning.mlp_classifier import build_mlp_model
 from src.models.traditional_ml.classifiers import build_traditional_models
-from src.utils.statistics import holm_bonferroni, paired_difference_summary
+from src.utils.statistics import (
+    holm_bonferroni,
+    paired_difference_summary,
+    subject_stratified_bootstrap_ci,
+)
 
 REGIMES: tuple[str, ...] = (
     "naive_presplit_smote",
@@ -352,13 +357,51 @@ def _make_transfer_scaler(mode: str, n_train: int) -> object:
     return StandardScaler()
 
 
+def _fast_binary_roc_auc(y_true: np.ndarray, y_prob: np.ndarray) -> float:
+    """Compute exact Mann-Whitney U ROC-AUC with average rank handling for ties."""
+    pos_mask = y_true == 1
+    n_pos = int(np.sum(pos_mask))
+    n_neg = len(y_true) - n_pos
+    if n_pos == 0 or n_neg == 0:
+        return 0.5
+    ranks = rankdata(y_prob, method="average")
+    return float((np.sum(ranks[pos_mask]) - n_pos * (n_pos + 1) / 2.0) / (n_pos * n_neg))
+
+
+def _fast_binary_pr_auc(y_true: np.ndarray, y_prob: np.ndarray) -> float:
+    """Compute exact scikit-learn average precision for binary targets with ties."""
+    order = np.argsort(-y_prob, kind="mergesort")
+    p_sorted = y_prob[order]
+    y_sorted = y_true[order]
+    distinct = np.flatnonzero(np.diff(p_sorted))
+    thr_idx = np.r_[distinct, len(y_sorted) - 1]
+    tps = np.cumsum(y_sorted)[thr_idx]
+    total_pos = int(tps[-1])
+    if total_pos == 0:
+        return 0.0
+    precision = tps / (thr_idx + 1)
+    recall = tps / float(total_pos)
+    recall_prev = np.r_[0.0, recall[:-1]]
+    return float(np.sum((recall - recall_prev) * precision))
+
+
+def _fast_balanced_accuracy(y_true: np.ndarray, y_prob: np.ndarray, threshold: float) -> float:
+    """Compute balanced accuracy from binary scores without sklearn dispatch overhead."""
+    pred = y_prob >= threshold
+    pos = y_true == 1
+    sens = float(np.mean(pred[pos])) if np.any(pos) else 0.0
+    spec = float(np.mean(~pred[~pos])) if np.any(~pos) else 0.0
+    return 0.5 * (sens + spec)
+
+
 def run_cross_dataset_transfer(
     ox16: DatasetBundle,
     sk16: DatasetBundle,
     seed: int = 42,
     threshold: float = 0.5,
+    n_boot: int = 2000,
 ) -> list[dict[str, Any]]:
-    """Evaluate Oxford <-> Sakar transfer across scaling policies and OOF Youden thresholds."""
+    """Evaluate Oxford <-> Sakar transfer with OOF Youden cutoffs and 95% subject bootstrap CIs."""
     results: list[dict[str, Any]] = []
     directions = [(ox16, sk16, "Oxford_to_Sakar"), (sk16, ox16, "Sakar_to_Oxford")]
     scaling_modes = (
@@ -401,6 +444,28 @@ def run_cross_dataset_transfer(
                 )
                 subj_m = compute_metrics(subj_y, subj_p, threshold)
                 subj_youden = compute_metrics(subj_y, subj_p, youden_thr)
+
+                boot_fns = {
+                    "subj_roc_auc": _fast_binary_roc_auc,
+                    "subj_pr_auc": _fast_binary_pr_auc,
+                    "subj_balanced_accuracy": lambda yt, yp, t=threshold: _fast_balanced_accuracy(yt, yp, t),
+                    "subj_ece": lambda yt, yp: compute_ece(yt, yp, n_bins=10),
+                    "subj_youden_balanced_accuracy": lambda yt, yp, t=youden_thr: _fast_balanced_accuracy(yt, yp, t),
+                    "subj_youden_sensitivity": lambda yt, yp, t=youden_thr: float(np.mean((yp >= t)[yt == 1])),
+                    "subj_youden_specificity": lambda yt, yp, t=youden_thr: float(np.mean((yp < t)[yt == 0])),
+                }
+                boot_cis = subject_stratified_bootstrap_ci(
+                    subj_y,
+                    subj_p,
+                    metric_fns=boot_fns,
+                    n_boot=n_boot,
+                    seed=seed,
+                )
+                ci_fields = {}
+                for k, (lo, hi) in boot_cis.items():
+                    ci_fields[f"{k}_ci95_low"] = lo
+                    ci_fields[f"{k}_ci95_high"] = hi
+
                 results.append({
                     "direction": direction,
                     "scaling_mode": scaling_mode,
@@ -412,5 +477,6 @@ def run_cross_dataset_transfer(
                     "subj_youden_sensitivity": subj_youden["sensitivity"],
                     "subj_youden_specificity": subj_youden["specificity"],
                     "subj_youden_mcc": subj_youden["mcc"],
+                    **ci_fields,
                 })
     return results

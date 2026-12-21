@@ -150,11 +150,14 @@ def run_all(repo_root: Path, config_path: Path, use_cache: bool = True) -> dict[
             sk_no_gender, seeds=seeds, n_splits=n_splits, threshold=threshold, regimes=("subject_wise",)
         ),
     )
-    print("[Phase 2d] Running cross-dataset transfer + Youden threshold calibration...", flush=True)
+    n_boot = int(cfg["cv"].get("transfer_bootstrap_resamples", 2000))
+    print(f"[Phase 2d] Running cross-dataset transfer + Youden threshold + {n_boot}-boot CIs...", flush=True)
     transfer = _run_or_load_cache(
         cache_dir / "phase2d_transfer.json",
         use_cache,
-        lambda: run_cross_dataset_transfer(ox16, sk16, seed=seeds[0], threshold=threshold),
+        lambda: run_cross_dataset_transfer(
+            ox16, sk16, seed=seeds[0], threshold=threshold, n_boot=n_boot
+        ),
     )
     print("[Phase 2] Complete.", flush=True)
 

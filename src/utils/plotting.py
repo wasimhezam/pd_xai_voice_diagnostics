@@ -229,7 +229,7 @@ def plot_cross_dataset_shift(
     df_t = pd.DataFrame(transfer_rows)
     fig, axes = plt.subplots(1, 3, figsize=(16.0, 4.9))
 
-    # Panel A: Subject ROC-AUC across key scaling regimes
+    # Panel A: Subject ROC-AUC across key scaling regimes with 95% subject-bootstrap CIs
     keep_modes = ["train_only_scaler", "robust_train_only_scaler", "per_cohort_transductive_scaler"]
     sub_a = df_t[df_t["scaling_mode"].isin(keep_modes)].copy()
     sub_a["Setting"] = (
@@ -238,13 +238,41 @@ def plot_cross_dataset_shift(
         + sub_a["scaling_mode"].str.replace("_scaler", "").str.replace("train_only", "StdTrain").str.replace("robust_StdTrain", "RobustTrain").str.replace("per_cohort_transductive", "Transductive")
         + ")"
     )
-    sns.barplot(data=sub_a, x="model", y="subj_roc_auc", hue="Setting", palette="coolwarm", ax=axes[0])
+    models_order = df_t["model"].unique().tolist()
+    settings_order = sub_a["Setting"].unique().tolist()
+    palette_a = sns.color_palette("coolwarm", n_colors=len(settings_order))
+    has_ci = "subj_roc_auc_ci95_low" in sub_a.columns and "subj_roc_auc_ci95_high" in sub_a.columns
+    x_a = np.arange(len(models_order))
+    width_a = 0.80 / max(len(settings_order), 1)
+    for s_idx, setting_label in enumerate(settings_order):
+        s_rows = sub_a[sub_a["Setting"] == setting_label].set_index("model")
+        vals = np.array([float(s_rows.loc[m, "subj_roc_auc"]) for m in models_order])
+        offset = (s_idx - (len(settings_order) - 1) / 2.0) * width_a
+        yerr = None
+        if has_ci:
+            lo = np.array([float(s_rows.loc[m, "subj_roc_auc_ci95_low"]) for m in models_order])
+            hi = np.array([float(s_rows.loc[m, "subj_roc_auc_ci95_high"]) for m in models_order])
+            yerr = [np.clip(vals - lo, 0.0, None), np.clip(hi - vals, 0.0, None)]
+        axes[0].bar(
+            x_a + offset,
+            vals,
+            width=width_a,
+            yerr=yerr,
+            capsize=1.8,
+            error_kw={"elinewidth": 0.85, "ecolor": "#333333"},
+            color=palette_a[s_idx],
+            edgecolor="white",
+            linewidth=0.4,
+            label=setting_label,
+        )
     axes[0].axhline(0.50, color="#666666", linestyle="--", linewidth=0.9)
-    axes[0].set_ylim(0.0, 1.18)
-    axes[0].set_title("A. Cross-Dataset Ranking (Subject ROC-AUC)", fontweight="bold")
+    axes[0].set_ylim(0.0, 1.24)
+    axes[0].set_xticks(x_a)
+    axes[0].set_xticklabels(models_order, rotation=15)
+    axes[0].set_xlabel("model")
+    axes[0].set_title("A. Cross-Dataset Ranking (Subject ROC-AUC, 95% CI)", fontweight="bold")
     axes[0].set_ylabel("Subject-Level ROC-AUC")
-    axes[0].tick_params(axis="x", rotation=15)
-    axes[0].legend(frameon=False, fontsize=6.8, ncol=1, loc="upper right")
+    axes[0].legend(frameon=False, fontsize=6.6, ncol=1, loc="upper right")
 
     # Panel B: Fixed 0.5 threshold vs. In-Fold OOF Youden threshold on strict train_only
     sub_b = df_t[df_t["scaling_mode"].isin(["train_only_scaler", "robust_train_only_scaler"])].copy()

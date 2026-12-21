@@ -7,6 +7,7 @@ xai_seeds: [42, 43, 44, 45, 46]
 cv:
   n_splits: 5
   classification_threshold: 0.5
+  transfer_bootstrap_resamples: 2000
 
 collinearity:
   spearman_alert_threshold: 0.90
