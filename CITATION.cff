@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "Leakage-Free and Collinearity-Aware Explainable Artificial Intelligence for Voice-Based Parkinson's Disease Diagnostics"
+title: "Why Post-Hoc Explainable Artificial Intelligence Fails Under Acoustic Multicollinearity and High Dimensionality: Multi-Seed Faithfulness, LIME Collapse, and Grouped Shapley Remediation in Parkinson's Voice Diagnostics"
 message: "If you use this benchmark, manuscript report, or codebase in your research, please cite it using the metadata below."
 type: software
 authors:
