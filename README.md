@@ -89,6 +89,26 @@ python scripts/export_report_docx_pdf.py
 
 ---
 
+## How to Cite
+
+Cite the v1.1.0 release. The manuscript is submitted; update the entry with the journal reference once it is accepted.
+
+```bibtex
+@software{hezam_pd_xai_voice_diagnostics_2026,
+  author    = {Hezam, Wasim},
+  title     = {Why Post-Hoc Explainable Artificial Intelligence Fails Under Acoustic Multicollinearity and High Dimensionality: Multi-Seed Faithfulness, LIME Collapse, and Grouped Shapley Remediation in Parkinson's Voice Diagnostics},
+  month     = dec,
+  year      = 2026,
+  publisher = {GitHub},
+  version   = {1.1.0},
+  url       = {https://github.com/wasimhezam/pd_xai_voice_diagnostics}
+}
+```
+
+Machine-readable citation metadata is in [`CITATION.cff`](CITATION.cff).
+
+---
+
 ## Data Attribution & Citations
 
 - **Oxford PD Dataset**: Little, M. A. (2007). UCI Machine Learning Repository (`CC BY 4.0`). DOI: [`10.24432/C59C74`](https://doi.org/10.24432/C59C74) · Primary paper: Little et al. (2009), [`10.1109/TBME.2008.2005954`](https://doi.org/10.1109/TBME.2008.2005954).

@@ -7,11 +7,12 @@ authors:
     given-names: Wasim
     affiliation: "Department of Computer Science, Taiz University"
     email: wasimhezam@gmail.com
+    orcid: "https://orcid.org/0009-0000-4477-4487"
 repository-code: "https://github.com/wasimhezam/pd_xai_voice_diagnostics"
 url: "https://github.com/wasimhezam/pd_xai_voice_diagnostics"
 license: MIT
 version: "1.1.0"
-date-released: "2026-12-20"
+date-released: "2026-12-24"
 keywords:
   - parkinsons-disease
   - explainable-ai
